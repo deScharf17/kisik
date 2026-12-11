@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>«Кисик» — варианты палитр</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #E8E8ED;
+    padding: 32px 16px;
+    color: #1a1a1a;
+  }
+  h1 { text-align: center; font-size: 26px; margin-bottom: 4px; }
+  .subtitle { text-align: center; color: #666; margin-bottom: 32px; font-size: 14px; }
+
+  .palette { max-width: 780px; margin: 0 auto 48px; }
+  .palette-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 12px; }
+  .palette-head .letter {
+    width: 34px; height: 34px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-weight: 700; font-size: 16px; flex-shrink: 0;
+  }
+  .palette-head h2 { font-size: 18px; }
+  .palette-head .mood { color: #777; font-size: 13px; font-weight: 400; }
+  .swatches { display: flex; gap: 6px; margin-bottom: 14px; }
+  .swatch { flex: 1; height: 26px; border-radius: 6px; position: relative; }
+  .swatch span {
+    position: absolute; left: 6px; top: 50%; transform: translateY(-50%);
+    font-size: 10px; font-family: monospace; opacity: .9;
+  }
+  .phones { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; }
+
+  /* ── phone frame ── */
+  .phone {
+    width: 250px; height: 520px; border-radius: 28px;
+    overflow: hidden; position: relative;
+    box-shadow: 0 8px 28px rgba(0,0,0,.18);
+    display: flex; flex-direction: column;
+    font-size: 12px;
+  }
+  .phone .label {
+    position: absolute; top: -24px; left: 0; right: 0;
+    text-align: center; font-size: 11px; color: #888; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .5px;
+  }
+  .phone-wrap { position: relative; padding-top: 26px; }
+
+  .statusbar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 16px 2px; font-size: 10px; font-weight: 600; opacity: .75;
+  }
+  .statusbar .dots { letter-spacing: 2px; }
+
+  .app-header { padding: 10px 16px 6px; }
+  .app-header .cat { font-size: 20px; }
+  .app-header .date { font-size: 15px; font-weight: 700; margin-top: 2px; }
+  .app-header .progress-text { font-size: 11px; margin-top: 2px; opacity: .65; }
+  .progress-track {
+    height: 6px; border-radius: 3px; margin-top: 8px; overflow: hidden;
+  }
+  .progress-fill { height: 100%; width: 40%; border-radius: 3px; }
+
+  .section-label {
+    font-size: 10px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .8px; padding: 12px 16px 6px; opacity: .55;
+  }
+
+  .task-list { flex: 1; padding: 0 12px; overflow: hidden; }
+  .task {
+    border-radius: 14px; padding: 10px 12px; margin-bottom: 8px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .task .emoji { font-size: 18px; flex-shrink: 0; }
+  .task .body { flex: 1; min-width: 0; }
+  .task .title { font-weight: 600; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .task .meta { font-size: 10.5px; margin-top: 2px; opacity: .6; display: flex; gap: 6px; align-items: center; }
+  .chip {
+    font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+  }
+  .task .check {
+    width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700;
+  }
+  .task.done .title { text-decoration: line-through; opacity: .5; }
+  .task.active { border-width: 1.5px; border-style: solid; }
+
+  .fab {
+    position: absolute; right: 16px; bottom: 66px;
+    width: 48px; height: 48px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 26px; font-weight: 300;
+    box-shadow: 0 4px 14px rgba(0,0,0,.28);
+  }
+
+  .bottomnav {
+    display: flex; padding: 8px 4px 12px;
+  }
+  .navitem {
+    flex: 1; text-align: center; font-size: 9.5px; font-weight: 600;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+  }
+  .navitem .ico { font-size: 16px; }
+
+  /* ── palettes ── */
+  /* A: индиго + янтарь */
+  .a .phone.light { background: #FFFFFF; color: #0F172A; }
+  .a .phone.light .task { background: #F8FAFC; }
+  .a .phone.light .task.active { border-color: #4F46E5; background: #EEF2FF; }
+  .a .phone.dark  { background: #0F172A; color: #E2E8F0; }
+  .a .phone.dark .task { background: #1E293B; }
+  .a .phone.dark .task.active { border-color: #818CF8; background: #1E1B4B; }
+  .a .accent { background: #4F46E5; } .a .accent-text { color: #4F46E5; }
+  .a .phone.dark .accent-text { color: #818CF8; }
+  .a .chipbg { background: #FEF3C7; color: #B45309; }
+  .a .phone.dark .chipbg { background: #451A03; color: #FBBF24; }
+  .a .progress-fill { background: #F59E0B; }
+  .a .progress-track { background: #E2E8F0; }
+  .a .phone.dark .progress-track { background: #334155; }
+  .a .check { background: #DCFCE7; color: #16A34A; }
+  .a .phone.dark .check { background: #052E16; color: #4ADE80; }
+  .a .letter { background: #4F46E5; }
+
+  /* B: тёплый кот */
+  .b .phone.light { background: #FAF7F2; color: #1C1917; }
+  .b .phone.light .task { background: #FFFFFF; }
+  .b .phone.light .task.active { border-color: #F97316; background: #FFF7ED; }
+  .b .phone.dark  { background: #1C1917; color: #E7E5E4; }
+  .b .phone.dark .task { background: #292524; }
+  .b .phone.dark .task.active { border-color: #FB923C; background: #2A1B12; }
+  .b .accent { background: #F97316; } .b .accent-text { color: #EA580C; }
+  .b .phone.dark .accent-text { color: #FB923C; }
+  .b .chipbg { background: #FEF3C7; color: #B45309; }
+  .b .phone.dark .chipbg { background: #431407; color: #FBBF24; }
+  .b .progress-fill { background: #FBBF24; }
+  .b .progress-track { background: #E7E5E4; }
+  .b .phone.dark .progress-track { background: #44403C; }
+  .b .check { background: #DCFCE7; color: #16A34A; }
+  .b .phone.dark .check { background: #052E16; color: #4ADE80; }
+  .b .letter { background: #F97316; }
+
+  /* C: мята + графит */
+  .c .phone.light { background: #FFFFFF; color: #111827; }
+  .c .phone.light .task { background: #F8FAFC; }
+  .c .phone.light .task.active { border-color: #10B981; background: #ECFDF5; }
+  .c .phone.dark  { background: #111827; color: #E5E7EB; }
+  .c .phone.dark .task { background: #1F2937; }
+  .c .phone.dark .task.active { border-color: #34D399; background: #0B2E22; }
+  .c .accent { background: #10B981; } .c .accent-text { color: #059669; }
+  .c .phone.dark .accent-text { color: #34D399; }
+  .c .chipbg { background: #E0F2FE; color: #0369A1; }
+  .c .phone.dark .chipbg { background: #082F49; color: #7DD3FC; }
+  .c .progress-fill { background: #38BDF8; }
+  .c .progress-track { background: #E2E8F0; }
+  .c .phone.dark .progress-track { background: #374151; }
+  .c .check { background: #DCFCE7; color: #16A34A; }
+  .c .phone.dark .check { background: #052E16; color: #4ADE80; }
+  .c .letter { background: #10B981; }
+
+  /* D: лаванда */
+  .d .phone.light { background: #FAF5FF; color: #1E1B2E; }
+  .d .phone.light .task { background: #FFFFFF; }
+  .d .phone.light .task.active { border-color: #8B5CF6; background: #F3ECFF; }
+  .d .phone.dark  { background: #1E1B2E; color: #E5E1F0; }
+  .d .phone.dark .task { background: #2A2540; }
+  .d .phone.dark .task.active { border-color: #A78BFA; background: #2E2352; }
+  .d .accent { background: #8B5CF6; } .d .accent-text { color: #7C3AED; }
+  .d .phone.dark .accent-text { color: #A78BFA; }
+  .d .chipbg { background: #FCE7F3; color: #BE185D; }
+  .d .phone.dark .chipbg { background: #4A042E; color: #F9A8D4; }
+  .d .progress-fill { background: #EC4899; }
+  .d .progress-track { background: #E9E4F5; }
+  .d .phone.dark .progress-track { background: #3B3554; }
+  .d .check { background: #DCFCE7; color: #16A34A; }
+  .d .phone.dark .check { background: #052E16; color: #4ADE80; }
+  .d .letter { background: #8B5CF6; }
+</style>
+</head>
+<body>
+
+<h1>«Кисик» 🐱 — варианты палитр</h1>
+<p class="subtitle">Главный экран «Сегодня» · слева светлая тема, справа тёмная · выбирайте вариант</p>
+
+<!-- A -->
+<div class="palette a">
+  <div class="palette-head">
+    <div class="letter">A</div>
+    <h2>Индиго + янтарь <span class="mood">— современно, контрастно</span></h2>
+  </div>
+  <div class="swatches">
+    <div class="swatch" style="background:#4F46E5"><span style="color:#fff">#4F46E5</span></div>
+    <div class="swatch" style="background:#F59E0B"><span style="color:#000">#F59E0B</span></div>
+    <div class="swatch" style="background:#FFFFFF;border:1px solid #ddd"><span style="color:#000">#FFFFFF</span></div>
+    <div class="swatch" style="background:#0F172A"><span style="color:#fff">#0F172A</span></div>
+  </div>
+  <div class="phones">
+    <div class="phone-wrap"><div class="label">Светлая</div>
+    <div class="phone light">
+      <div class="statusbar"><span>9:41</span><span class="dots">▮▮▮ ▲</span></div>
+      <div class="app-header">
+        <span class="cat">🐱</span>
+        <div class="date">Сегодня, 11 декабря</div>
+        <div class="progress-text">2 из 5 выполнено</div>
+        <div class="progress-track"><div class="progress-fill"></div></div>
+      </div>
+      <div class="section-label">В работе</div>
+      <div class="task-list">
+        <div class="task active">
+          <div class="emoji">🍳</div>
+          <div class="body">
+            <div class="title">Приготовить ужин</div>
+            <div class="meta"><span class="chip chipbg">до 19:00</span> для Бориса</div>
+          </div>
+          <div class="check" style="background:#EEF2FF;color:#4F46E5">…</div>
+        </div>
+        <div class="section-label" style="padding-left:4px">Осталось</div>
+        <div class="task">
+          <div class="emoji">🛒</div>
+          <div class="body">
+            <div class="title">Купить продукты</div>
+            <div class="meta"><span class="chip chipbg">до 18:30</span> молоко, сыр, кофе</div>
+          </div>
+          <div class="check" style="border:1.5px solid #CBD5E1"></div>
+        </div>
+        <div class="task">
+          <div class="emoji">🧹</div>
+          <div class="body">
+            <div class="title">Помыть полы</div>
+            <div class="meta"><span class="chip chipbg">до 20:00</span></div>
+          </div>
+          <div class="check" style="border:1.5px solid #CBD5E1"></div>
+        </div>
+        <div class="task done">
+          <div class="emoji">🐈</div>
+          <div class="body">
+            <div class="title">Покормить кота</div>
+            <div class="meta">выполнено в 18:12</div>
+          </div>
+          <div class="check">✓</div>
+        </div>
+      </div>
+      <div class="fab accent">+</div>
+      <div class="bottomnav">
+        <div class="navitem accent-text"><span class="ico">📋</span>Сегодня</div>
+        <div class="navitem" style="opacity:.45"><span class="ico">📅</span>Календарь</div>
+        <div class="navitem" style="opacity:.45"><span class="ico">📊</span>Статистика</div>
+        <div class="navitem" style="opacity:.45"><span class="ico">⚙️</span>Настройки</div>
+      </div>
+    </div></div>
+
+    <div class="phone-wrap"><div class="label">Тёмная</div>
+    <div class="phone dark">
+      <div class="statusbar"><span>9:41</span><span class="dots">▮▮▮ ▲</span></div>
+      <div class="app-header">
+        <span class="cat">🐱</span>
+        <div class="date">Сегодня, 11 декабря</div>
+        <div class="progress-text">2 из 5 выполнено</div>
+        <div class="progress-track"><div class="progress-fill"></div></div>
+      </div>
+      <div class="section-label">В работе</div>
+      <div class="task-list">
+        <div class="task active">
+          <div class="emoji">🍳</div>
+          <div class="body">
+            <div class="title">Приготовить ужин</div>
+            <div class="meta"><span class="chip chipbg">до 19:00</span> для Бориса</div>
+          </div>
+          <div class="check" style="background:#312E81;color:#A5B4FC">…</div>
+        </div>
+        <div class="section-label" style="padding-left:4px">Осталось</div>
+        <div class="task">
+          <div class="emoji">🛒</div>
+          <div class="body">
+            <div class="title">Купить продукты</div>
+            <div class="meta"><span class="chip chipbg">до 18:30</span> молоко, сыр, кофе</div>
+          </div>
+          <div class="check" style="border:1.5px solid #475569"></div>
+        </div>
+        <div class="task">
+          <div class="emoji">🧹</div>
+          <div class="body">
+            <div class="title">Помыть полы</div>
+            <div class="meta"><span class="chip chipbg">до 20:00</span></div>
+          </div>
+          <div class="check" style="border:1.5px solid #475569"></div>
+        </div>
+        <div class="task done">
+          <div class="emoji">🐈</div>
+          <div class="body">
+            <div class="title">Покормить кота</div>
+            <div class="meta">выполнено в 18:12</div>
+          </div>
+          <div class="check">✓</div>
+        </div>
+      </div>
+      <div class="fab accent">+</div>
+      <div class="bottomnav">
+        <div class="navitem accent-text"><span class="ico">📋</span>Сегодня</div>
+        <div class="navitem" style="opacity:.45"><span class="ico">📅</span>Календарь</div>
+        <div class="navitem" style="opacity:.45"><span class="ico">📊</span>Статистика</div>
+        <div class="navitem" style="opacity:.45"><span class="ico">⚙️</span>Настройки</div>
+      </div>
+    </div></div>
+  </div>
+</div>
+
+<!-- B -->
+<div class="palette b">
+  <div class="palette-head">
+    <div class="letter">B</div>
+    <h2>Тёплый кот <span class="mood">— уютно, по-домашнему</span></h2>
+  </div>
+  <div class="swatches">
+    <div class="swatch" style="background:#F97316"><span style="color:#fff">#F97316</span></div>
+    <div class="swatch" style="background:#FBBF24"><span style="color:#000">#FBBF24</span></div>
+    <div class="swatch" style="background:#FAF7F2;border:1px solid #ddd"><span style="color:#000">#FAF7F2</span></div>
+    <div class="swatch" style="background:#1C1917"><span style="color:#fff">#1C1917</span></div>
+  </div>
+  <div class="phones">
+    <div class="phone-wrap"><div class="label">Светлая</div>
+    <div class="phone light">
+      <div class="statusbar"><span>9:41</span><span class="dots">▮▮▮ ▲</span></div>
+      <div class="app-header">
+        <span class="cat">🐱</span>
+        <div class="date">Сегодня, 11 декабря</div>
+        <div class="progress-text">2 из 5 выполнено</div>
+        <div class="progress-track"><div class="progress-fill"></div></div>
+      </div>
+      <div class="section-label">В работе</div>
+      <div class="task-list">
+        <div class="task active">
+          <div class="emoji">🍳</div>
+          <div class="body">
+            <div class="title">Приготовить ужин</div>
+            <div class="meta"><span class="chip chipbg">до 19:00</span> для Бориса</div>
+          </div>
+          <div class="check" style="background:#FFF7ED;color:#EA580C">…</div>
+        </div>
+        <div class="section-label" style="padding-left:4px">Осталось</div>
+        <div class="task">
+          <div class="emoji">🛒</div>
+          <div class="body">
+            <div class="title">Купить продукты</div>
+            <div class="meta"><span class="chip chipbg">до 18:30</span> молоко, сыр, кофе</div>
+          </div>
+          <div class="check" style="border:1.5px solid #D6D3D1"></div>
+        </div>
+        <div class="task">
+          <div class="emoji">🧹</div>
+          <div class="body">
+            <div class="title">Помыть полы</div>
+            <div class="meta"><span class="chip chipbg">до 20:00</span></div>
+          </div>
+          <div class="check" style="border:1.5px solid #D6D3D1"></div>
+        </div>
+        <div class="task done">
+          <div class="emoji">🐈</div>
+          <div class="body">
+            <div class="title">Покормить кота</div>
+            <div class="meta">выполнено в 18:12</div>
+          </div>
+          <div class="check">✓</div>
+        </div>
+      </div>
+      <div class="fab accent">+</div>
+      <div class="bottomnav">
+        <div class="navitem accent-text"><span class="ico">📋</span>Сегодня</div>
+        <div class="navitem" style="opacity:.45"><span class="ico">📅</span>Календарь</div>
+        <div class="navitem" style="opacity:.45"><span class="ico">📊</span>Статистика</div>
+        <div class="navitem" style="opacity:.45"><span class="ico">⚙️</span>Настройки</div>
+      </div>
+    </div></div>
+
+    <div class="phone-wrap"><div class="label">Тёмная</div>
+    <div class="phone dark">
+      <div class="statusbar"><span>9:41</span><span class="dots">▮▮▮ ▲</span></div>
+      <div class="app-header">
+        <span class="cat">🐱</span>
+        <div class="date">Сегодня, 11 декабря</div>
+        <div class="progress-text">2 из 5 выполнено</div>
+        <div class="progress-track"><div class="progress-fill"></div></div>
+      </div>
+      <div class="section-label">В работе</div>
+      <div class="task-list">
+        <div class="task active">
+          <div class="emoji">🍳</div>
+          <div class="body">
+            <div class="title">Приготовить ужин</div>
+            <div class="meta"><span class="chip chipbg">до 19:00</span> для Бориса</div>
+          </div>
+          <div class="check" style="background:#431407;color:#FDBA74">…</div>
+        </div>
+        <div class="section-label" style="padding-left:4px">Осталось</div>
+        <div class="task">
+          <div class="emoji">🛒</div>
+          <div class="body">
+            <div class="title">Купить продукты</div>
+            <div class="meta"><span class="chip chipbg">до 18:30</span> молоко, сыр, кофе</div>
+          </div>
+          <div class="check" style="border:1.5px solid #57534E"></div>
+        </div>
+        <div class="task">
+          <div class="emoji">🧹</div>
+          <div class="body">
+            <div class="title">Помыть полы</div>
+            <div class="meta"><span class="chip chipbg">до 20:00</span></div>
+          </div>
+          <div class="check" style="border:1.5px solid #57534E"></div>
+        </div>
+        <div class="task done">
+          <div class="emoji">🐈</div>
+          <div class="body">
+            <div class="title">Покормить кота</div>
+            <div class="meta">выполнено в 18:12</div>
+          </div>
+          <div class="check">✓</div>
+        </div>
+      </div>
+      <div class="fab accent">+</div>
+      <div class="bottomnav">
+        <div class="navitem accent-text"><span class="ico">📋</span>Сегодня</div>
+        <div class="navitem" style="opacity:.45"><span class="ico">📅</span>Календарь</div>
+        <div class="navitem" style="opacity:.45"><span class="ico">📊</span>Статистика</div>
+        <div class="navitem" style="opacity:.45"><span class="ico">⚙️</span>Настройки</div>
+      </div>
+    </div></div>
+  </div>
+</div>
+
+<!-- C -->
+<div class="palette c">
+  <div class="palette-head">
+    <div class="letter">C</div>
+    <h2>Мята + графит <span class="mood">— свежо, спокойно</span></h2>
+  </div>
+  <div class="swatches">
+    <div class="swatch" style="background:#10B981"><span style="color:#fff">#10B981</span></div>
+    <div class="swatch" style="background:#38BDF8"><span style="color:#000">#38BDF8</span></div>
+    <div class="swatch" style="background:#FFFFFF;border:1px solid #ddd"><span style="color:#000">#FFFFFF</span></div>
+    <div class="swatch" style="background:#111827"><span style="color:#fff">#111827</span></div>
+  </div>
+  <div class="phones">
+    <div class="phone-wrap"><div class="label">Светлая</div>
+    <div class="phone light">
+      <div class="statusbar"><span>9:41</span><span class="dots">▮▮▮ ▲</span></div>
+      <div class="app-header">
+        <span class="cat">🐱</span>
+        <div class="date">Сегодня, 11 декабря</div>
+        <div class="progress-text">2 из 5 выполнено</div>
+        <div class="progress-track"><div class="progress-fill"></div></div>
+      </div>
+      <div class="section-label">В работе</div>
+      <div class="task-list">
+        <div class="task active">
+          <div class="emoji">🍳</div>
+          <div class="body">
+            <div class="title">Приготовить ужин</div>
+            <div class="meta"><span class="chip chipbg">до 19:00</span> для Бориса</div>
+          </div>
+          <div class="check" style="background:#ECFDF5;color:#059669">…</div>
+        </div>
+        <div class="section-label" style="padding-left:4px">Осталось</div>
+        <div class="task">
+          <div class="emoji">🛒</div>
+          <div class="body">
+            <div class="title">Купить продукты</div>
+            <div class="meta"><span class="chip chipbg">до 18:30</span> молоко, сыр, кофе</div>
+          </div>
+          <div class="check" style="border:1.5px solid #CBD5E1"></div>
+        </div>
+        <div class="task">
+          <div class="emoji">🧹</div>
+          <div class="body">
+            <div class="title">Помыть полы</div>
+            <div class="meta"><span class="chip chipbg">до 20:00</span></div>
+          </div>
+          <div class="check" style="border:1.5px solid #CBD5E1"></div>
+        </div>
+        <div class="task done">
+          <div class="emoji">🐈</div>
+          <div class="body">
+            <div class="title">Покормить кота</div>
+            <div class="meta">выполнено в 18:12</div>
+          </div>
+          <div class="check">✓</div>
+        </div>
+      </div>
+      <div class="fab accent">+</div>
+      <div class="bottomnav">
+        <div class="navitem accent-text"><span class="ico">📋</span>Сегодня</div>
+        <div class="navitem" style="opacity:.45"><span class="ico">📅</span>Календарь</div>
+        <div class="navitem" style="opacity:.45"><span class="ico">📊</span>Статистика</div>
+        <div class="navitem" style="opacity:.45"><span class="ico">⚙️</span>Настройки</div>
+      </div>
+    </div></div>
+
+    <div class="phone-wrap"><div class="label">Тёмная</div>
+    <div class="phone dark">
+      <div class="statusbar"><span>9:41</span><span class="dots">▮▮▮ ▲</span></div>
+      <div class="app-header">
+        <span class="cat">🐱</span>
+        <div class="date">Сегодня, 11 декабря</div>
+        <div class="progress-text">2 из 5 выполнено</div>
+        <div class="progress-track"><div class="progress-fill"></div></div>
+      </div>
+      <div class="section-label">В работе</div>
+      <div class="task-list">
+        <div class="task active">
+          <div class="emoji">🍳</div>
+          <div class="body">
+            <div class="title">Приготовить ужин</div>
+            <div class="meta"><span class="chip chipbg">до 19:00</span> для Бориса</div>
+          </div>
+          <div class="check" style="background:#0B2E22;color:#6EE7B7">…</div>
+        </div>
+        <div class="section-label" style="padding-left:4px">Осталось</div>
+        <div class="task">
+          <div class="emoji">🛒</div>
+          <div class="body">
+            <div class="title">Купить продукты</div>
+            <div class="meta"><span class="chip chipbg">до 18:30</span> молоко, сыр, кофе</div>
+          </div>
+          <div class="check" style="border:1.5px solid #4B5563"></div>
+        </div>
+        <div class="task">
+          <div class="emoji">🧹</div>
+          <div class="body">
+            <div class="title">Помыть полы</div>
+            <div class="meta"><span class="chip chipbg">до 20:00</span></div>
+          </div>
+          <div class="check" style="border:1.5px solid #4B5563"></div>
+        </div>
+        <div class="task done">
+          <div class="emoji">🐈</div>
+          <div class="body">
+            <div class="title">Покормить кота</div>
+            <div class="meta">выполнено в 18:12</div>
+          </div>
+          <div class="check">✓</div>
+        </div>
+      </div>
+      <div class="fab accent">+</div>
+      <div class="bottomnav">
+        <div class="navitem accent-text"><span class="ico">📋</span>Сегодня</div>
+        <div class="navitem" style="opacity:.45"><span class="ico">📅</span>Календарь</div>
+        <div class="navitem" style="opacity:.45"><span class="ico">📊</span>Статистика</div>
+        <div class="navitem" style="opacity:.45"><span class="ico">⚙️</span>Настройки</div>
+      </div>
+    </div></div>
+  </div>
+</div>
+
+<!-- D -->
+<div class="palette d">
+  <div class="palette-head">
+    <div class="letter">D</div>
+    <h2>Лаванда <span class="mood">— нежно, романтично</span></h2>
+  </div>
+  <div class="swatches">
+    <div class="swatch" style="background:#8B5CF6"><span style="color:#fff">#8B5CF6</span></div>
+    <div class="swatch" style="background:#EC4899"><span style="color:#fff">#EC4899</span></div>
+    <div class="swatch" style="background:#FAF5FF;border:1px solid #ddd"><span style="color:#000">#FAF5FF</span></div>
+    <div class="swatch" style="background:#1E1B2E"><span style="color:#fff">#1E1B2E</span></div>
+  </div>
+  <div class="phones">
+    <div class="phone-wrap"><div class="label">Светлая</div>
+    <div class="phone light">
+      <div class="statusbar"><span>9:41</span><span class="dots">▮▮▮ ▲</span></div>
+      <div class="app-header">
+        <span class="cat">🐱</span>
+        <div class="date">Сегодня, 11 декабря</div>
+        <div class="progress-text">2 из 5 выполнено</div>
+        <div class="progress-track"><div class="progress-fill"></div></div>
+      </div>
+      <div class="section-label">В работе</div>
+      <div class="task-list">
+        <div class="task active">
+          <div class="emoji">🍳</div>
+          <div class="body">
+            <div class="title">Приготовить ужин</div>
+            <div class="meta"><span class="chip chipbg">до 19:00</span> для Бориса</div>
+          </div>
+          <div class="check" style="background:#F3ECFF;color:#7C3AED">…</div>
+        </div>
+        <div class="section-label" style="padding-left:4px">Осталось</div>
+        <div class="task">
+          <div class="emoji">🛒</div>
+          <div class="body">
+            <div class="title">Купить продукты</div>
+            <div class="meta"><span class="chip chipbg">до 18:30</span> молоко, сыр, кофе</div>
+          </div>
+          <div class="check" style="border:1.5px solid #D8D3E8"></div>
+        </div>
+        <div class="task">
+          <div class="emoji">🧹</div>
+          <div class="body">
+            <div class="title">Помыть полы</div>
+            <div class="meta"><span class="chip chipbg">до 20:00</span></div>
+          </div>
+          <div class="check" style="border:1.5px solid #D8D3E8"></div>
+        </div>
+        <div class="task done">
+          <div class="emoji">🐈</div>
+          <div class="body">
+            <div class="title">Покормить кота</div>
+            <div class="meta">выполнено в 18:12</div>
+          </div>
+          <div class="check">✓</div>
+        </div>
+      </div>
+      <div class="fab accent">+</div>
+      <div class="bottomnav">
+        <div class="navitem accent-text"><span class="ico">📋</span>Сегодня</div>
+        <div class="navitem" style="opacity:.45"><span class="ico">📅</span>Календарь</div>
+        <div class="navitem" style="opacity:.45"><span class="ico">📊</span>Статистика</div>
+        <div class="navitem" style="opacity:.45"><span class="ico">⚙️</span>Настройки</div>
+      </div>
+    </div></div>
+
+    <div class="phone-wrap"><div class="label">Тёмная</div>
+    <div class="phone dark">
+      <div class="statusbar"><span>9:41</span><span class="dots">▮▮▮ ▲</span></div>
+      <div class="app-header">
+        <span class="cat">🐱</span>
+        <div class="date">Сегодня, 11 декабря</div>
+        <div class="progress-text">2 из 5 выполнено</div>
+        <div class="progress-track"><div class="progress-fill"></div></div>
+      </div>
+      <div class="section-label">В работе</div>
+      <div class="task-list">
+        <div class="task active">
+          <div class="emoji">🍳</div>
+          <div class="body">
+            <div class="title">Приготовить ужин</div>
+            <div class="meta"><span class="chip chipbg">до 19:00</span> для Бориса</div>
+          </div>
+          <div class="check" style="background:#2E2352;color:#C4B5FD">…</div>
+        </div>
+        <div class="section-label" style="padding-left:4px">Осталось</div>
+        <div class="task">
+          <div class="emoji">🛒</div>
+          <div class="body">
+            <div class="title">Купить продукты</div>
+            <div class="meta"><span class="chip chipbg">до 18:30</span> молоко, сыр, кофе</div>
+          </div>
+          <div class="check" style="border:1.5px solid #4C4463"></div>
+        </div>
+        <div class="task">
+          <div class="emoji">🧹</div>
+          <div class="body">
+            <div class="title">Помыть полы</div>
+            <div class="meta"><span class="chip chipbg">до 20:00</span></div>
+          </div>
+          <div class="check" style="border:1.5px solid #4C4463"></div>
+        </div>
+        <div class="task done">
+          <div class="emoji">🐈</div>
+          <div class="body">
+            <div class="title">Покормить кота</div>
+            <div class="meta">выполнено в 18:12</div>
+          </div>
+          <div class="check">✓</div>
+        </div>
+      </div>
+      <div class="fab accent">+</div>
+      <div class="bottomnav">
+        <div class="navitem accent-text"><span class="ico">📋</span>Сегодня</div>
+        <div class="navitem" style="opacity:.45"><span class="ico">📅</span>Календарь</div>
+        <div class="navitem" style="opacity:.45"><span class="ico">📊</span>Статистика</div>
+        <div class="navitem" style="opacity:.45"><span class="ico">⚙️</span>Настройки</div>
+      </div>
+    </div></div>
+  </div>
+</div>
+
+</body>
+</html>

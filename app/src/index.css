@@ -1,0 +1,56 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Палитра «Лаванда» (ТЗ §9) */
+:root {
+  --surface: #faf5ff;
+  --card: #ffffff;
+  --ink: #1e1b2e;
+  --ink-2: #6b6485;
+  --line: #e9e4f5;
+  --accent: #8b5cf6;
+  --accent-2: #ec4899;
+  --chip-bg: #fce7f3;
+  --chip-ink: #be185d;
+  --ok: #16a34a;
+}
+
+.dark {
+  --surface: #1e1b2e;
+  --card: #2a2540;
+  --ink: #e5e1f0;
+  --ink-2: #a9a2c2;
+  --line: #3b3554;
+  --accent: #a78bfa;
+  --accent-2: #ec4899;
+  --chip-bg: #4a042e;
+  --chip-ink: #f9a8d4;
+  --ok: #4ade80;
+}
+
+@theme inline {
+  --color-surface: var(--surface);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-ink2: var(--ink-2);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent2: var(--accent-2);
+  --color-chip: var(--chip-bg);
+  --color-chipink: var(--chip-ink);
+  --color-ok: var(--ok);
+  --font-sans:
+    'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', sans-serif;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background: var(--surface);
+  color: var(--ink);
+}

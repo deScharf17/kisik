@@ -1,0 +1,16 @@
+# Зависимости и сборка
+node_modules/
+dist/
+*.local
+
+# Секреты: приватные ключи живут в *.local (публичные значения — в app/.env, они коммитятся)
+.env.local
+.env.*.local
+
+# Системный мусор
+.DS_Store
+Thumbs.db
+
+# Личные файлы владельца — не в публичный репозиторий
+search_app.py
+TextSearch.exe
