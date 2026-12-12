@@ -3,6 +3,9 @@ import Today from './screens/Today'
 import Calendar from './screens/Calendar'
 import Stats from './screens/Stats'
 import Settings from './screens/Settings'
+import CreateTask from './screens/CreateTask'
+import ProfileScreen from './screens/Profile'
+import type { Assignee } from './lib/types'
 
 type Route = 'today' | 'calendar' | 'stats' | 'settings'
 
@@ -25,6 +28,8 @@ export default function App() {
     if (saved) return saved === 'dark'
     return window.matchMedia('(prefers-color-scheme: dark)').matches
   })
+  const [creating, setCreating] = useState(false)
+  const [profile, setProfile] = useState<Assignee | null>(null)
 
   useEffect(() => {
     const onHash = () => setRoute(routeFromHash())
@@ -43,7 +48,7 @@ export default function App() {
   return (
     <div className="min-h-dvh bg-surface text-ink">
       <div className="mx-auto w-full max-w-lg px-4 pt-3 pb-28">
-        {route === 'today' && <Today />}
+        {route === 'today' && <Today onCreate={() => setCreating(true)} onProfile={setProfile} />}
         {route === 'calendar' && <Calendar />}
         {route === 'stats' && <Stats />}
         {route === 'settings' && <Settings dark={dark} setDark={setDark} />}
@@ -71,6 +76,10 @@ export default function App() {
           })}
         </div>
       </nav>
+
+      {/* Полноэкранные модалки */}
+      {creating && <CreateTask onClose={() => setCreating(false)} />}
+      {profile && <ProfileScreen who={profile} onClose={() => setProfile(null)} />}
     </div>
   )
 }

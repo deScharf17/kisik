@@ -1,0 +1,81 @@
+export type TaskType = 'personal' | 'partner' | 'shared' | 'cat'
+export type Assignee = 'me' | 'partner'
+export type TaskStatus = 'new' | 'in_progress' | 'done'
+export type TemplateKind = 'personal' | 'shared' | 'cat'
+
+export interface Task {
+  id: string
+  emoji: string
+  title: string
+  type: TaskType
+  assignee: Assignee
+  dueDate: string // YYYY-MM-DD
+  dueTime: string // HH:MM
+  comment: string
+  rooms?: string[] // выбранные комнаты (для уборки)
+  status: TaskStatus
+  createdAt: string
+  completedAt?: string
+  countedOnTime?: boolean
+}
+
+export interface Template {
+  id: string
+  emoji: string
+  title: string
+  kind: TemplateKind
+  builtin: boolean
+}
+
+export interface Profile {
+  name: string
+  photo: string // dataURL; '' — показываем первую букву имени
+}
+
+export interface PersonStats {
+  done: number
+  onTime: number
+  streak: number // серия дней без просрочек (пересчёт — M6)
+  byTitle: Record<string, number>
+  byType: Record<TaskType, number>
+  lateNight: number // выполнено после 23:00
+  perDay: Record<string, number>
+  perDayMax: number
+  cleanRooms: Record<string, string[]> // дата → убранные зоны за день
+  repeatsDone: number // дела-повторы (заработает в M5)
+}
+
+export interface AppState {
+  tasks: Task[]
+  templates: Template[]
+  profiles: Record<Assignee, Profile>
+  stats: Record<Assignee, PersonStats>
+  pairSince: string // YYYY-MM-DD
+}
+
+export interface TypeInfo {
+  id: TaskType
+  label: string
+  emoji: string
+  kind: TemplateKind
+  defaultAssignee: Assignee
+}
+
+/** Виды задач: вид подставляет исполнителя, но поле всегда можно переключить */
+export const TYPES: TypeInfo[] = [
+  { id: 'personal', label: 'Личные', emoji: '🙋', kind: 'personal', defaultAssignee: 'me' },
+  { id: 'partner', label: 'Партнёра', emoji: '💝', kind: 'personal', defaultAssignee: 'partner' },
+  { id: 'shared', label: 'Общие', emoji: '🏠', kind: 'shared', defaultAssignee: 'partner' },
+  { id: 'cat', label: 'Кошачьи', emoji: '🐈', kind: 'cat', defaultAssignee: 'partner' },
+]
+
+export const typeInfo = (t: TaskType): TypeInfo => TYPES.find((x) => x.id === t)!
+export const kindForType = (t: TaskType): TemplateKind => typeInfo(t).kind
+
+export function pad2(n: number): string {
+  return String(n).padStart(2, '0')
+}
+
+export function ymd(d: Date): string {
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`
+}

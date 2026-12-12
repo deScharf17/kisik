@@ -2,7 +2,7 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Палитра «Лаванда» (ТЗ §9) */
+/* Палитра «Лаванда» (ТЗ §9) + цвета участников */
 :root {
   --surface: #faf5ff;
   --card: #ffffff;
@@ -40,6 +40,9 @@
   --color-chip: var(--chip-bg);
   --color-chipink: var(--chip-ink);
   --color-ok: var(--ok);
+  /* Цвета участников (одинаковы в обеих темах) */
+  --color-me: #3b82f6;
+  --color-partner: #f97316;
   --font-sans:
     'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', sans-serif;
 }
@@ -53,4 +56,20 @@ body {
   font-family: var(--font-sans);
   background: var(--surface);
   color: var(--ink);
+}
+
+/* Появление полноэкранных модалок */
+@keyframes sheet-up {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.sheet-in {
+  animation: sheet-up 0.18s ease-out;
 }
