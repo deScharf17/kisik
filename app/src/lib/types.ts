@@ -30,6 +30,7 @@ export interface Template {
 export interface Profile {
   name: string
   photo: string // dataURL; '' — показываем первую букву имени
+  color: 'blue' | 'orange' // назначается паре: первый — синий, второй — оранжевый
 }
 
 export interface PersonStats {

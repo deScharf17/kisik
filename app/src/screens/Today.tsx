@@ -27,12 +27,12 @@ function dueInfo(t: Task, now: Date): { text: string; over: boolean } {
 
 function TaskCard({
   t,
-  name,
+  profile,
   now,
   onCycle,
 }: {
   t: Task
-  name: string
+  profile: { name: string; color: 'blue' | 'orange' }
   now: Date
   onCycle: () => void
 }) {
@@ -69,9 +69,11 @@ function TaskCard({
           )}
           <span className="inline-flex items-center gap-1.5 font-semibold text-ink2">
             <span
-              className={`h-2 w-2 rounded-full ${t.assignee === 'me' ? 'bg-me' : 'bg-partner'}`}
+              className={`h-2 w-2 rounded-full ${
+                profile.color === 'blue' ? 'c-blue' : 'c-orange'
+              }`}
             />
-            {name}
+            {profile.name}
           </span>
         </div>
         {t.comment && <div className="mt-1 truncate text-xs text-ink2">💬 {t.comment}</div>}
@@ -127,7 +129,7 @@ export default function Today({ onCreate, onProfile }: Props) {
               onClick={() => onProfile(w)}
               aria-label={`Профиль: ${profiles[w].name}`}
               className={`flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border-2 border-surface text-xs font-bold text-white shadow-sm ${
-                w === 'me' ? 'bg-me' : 'bg-partner'
+                profiles[w].color === 'blue' ? 'c-blue' : 'c-orange'
               }`}
             >
               {profiles[w].photo ? (
@@ -179,7 +181,7 @@ export default function Today({ onCreate, onProfile }: Props) {
                 <TaskCard
                   key={t.id}
                   t={t}
-                  name={profiles[t.assignee].name}
+                  profile={profiles[t.assignee]}
                   now={now}
                   onCycle={() => cycleStatus(t.id)}
                 />
@@ -207,7 +209,7 @@ export default function Today({ onCreate, onProfile }: Props) {
                 <TaskCard
                   key={t.id}
                   t={t}
-                  name={profiles[t.assignee].name}
+                  profile={profiles[t.assignee]}
                   now={now}
                   onCycle={() => cycleStatus(t.id)}
                 />

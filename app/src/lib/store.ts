@@ -101,7 +101,10 @@ function seed(): AppState {
   return {
     tasks,
     templates: [...BUILTIN_TEMPLATES],
-    profiles: { me: { name: 'Аня', photo: '' }, partner: { name: 'Борис', photo: '' } },
+    profiles: {
+      me: { name: 'Аня', photo: '', color: 'blue' },
+      partner: { name: 'Борис', photo: '', color: 'orange' },
+    },
     stats,
     pairSince: today,
   }
@@ -231,4 +234,9 @@ export function removeTemplate(id: string) {
 
 export function setProfile(who: Assignee, patch: Partial<Profile>) {
   commit({ ...state, profiles: { ...state.profiles, [who]: { ...state.profiles[who], ...patch } } })
+}
+
+/** Дата создания пары (из Supabase) — для «в паре с … · с даты» */
+export function setPairSince(dateYmd: string) {
+  if (state.pairSince !== dateYmd) commit({ ...state, pairSince: dateYmd })
 }

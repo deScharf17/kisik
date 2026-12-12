@@ -241,7 +241,13 @@ export default function CreateTask({ onClose }: Props) {
             }`}
           >
             <span
-              className={`h-2.5 w-2.5 rounded-full ${assignee === 'me' ? 'bg-white' : 'bg-me'}`}
+              className={`h-2.5 w-2.5 rounded-full ${
+                assignee === 'me'
+                  ? 'bg-white'
+                  : profiles.me.color === 'blue'
+                    ? 'c-blue'
+                    : 'c-orange'
+              }`}
             />
             {profiles.me.name} (я)
           </button>
@@ -255,7 +261,11 @@ export default function CreateTask({ onClose }: Props) {
           >
             <span
               className={`h-2.5 w-2.5 rounded-full ${
-                assignee === 'partner' ? 'bg-white' : 'bg-partner'
+                assignee === 'partner'
+                  ? 'bg-white'
+                  : profiles.partner.color === 'blue'
+                    ? 'c-blue'
+                    : 'c-orange'
               }`}
             />
             {profiles.partner.name}

@@ -40,7 +40,7 @@
   --color-chip: var(--chip-bg);
   --color-chipink: var(--chip-ink);
   --color-ok: var(--ok);
-  /* Цвета участников (одинаковы в обеих темах) */
+  /* Цвета участников (одинаковы в обеих темах): назначает пара, не классы me/partner */
   --color-me: #3b82f6;
   --color-partner: #f97316;
   --font-sans:
@@ -56,6 +56,15 @@ body {
   font-family: var(--font-sans);
   background: var(--surface);
   color: var(--ink);
+}
+
+/* Цвета участников: задаются классом из данных (c-blue / c-orange) */
+.c-blue {
+  background-color: #3b82f6;
+}
+
+.c-orange {
+  background-color: #f97316;
 }
 
 /* Появление полноэкранных модалок */

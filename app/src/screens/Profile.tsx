@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { useAppState, setProfile } from '../lib/store'
+import { useAuth } from '../lib/auth'
 import { ACHIEVEMENTS } from '../lib/achievements'
 import type { Assignee } from '../lib/types'
 
@@ -41,8 +42,10 @@ function readPhoto(file: File, cb: (dataUrl: string) => void) {
 
 export default function ProfileScreen({ who, onClose }: Props) {
   const { profiles, stats, pairSince } = useAppState()
+  const { saveProfile, busy } = useAuth()
   const [viewing, setViewing] = useState<Assignee>(who)
   const [edit, setEdit] = useState(false)
+  const [saved, setSaved] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
   const p = profiles[viewing]
@@ -56,8 +59,17 @@ export default function ProfileScreen({ who, onClose }: Props) {
 
   const onPhoto = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
-    if (file) readPhoto(file, (dataUrl) => setProfile(viewing, { photo: dataUrl }))
+    if (file)
+      readPhoto(file, (dataUrl) => {
+        setProfile(viewing, { photo: dataUrl })
+        void saveProfile({ photo: dataUrl })
+      })
     e.target.value = ''
+  }
+
+  const flashSaved = () => {
+    setSaved(true)
+    window.setTimeout(() => setSaved(false), 1500)
   }
 
   return (
@@ -117,7 +129,7 @@ export default function ProfileScreen({ who, onClose }: Props) {
             onClick={() => isMine && fileRef.current?.click()}
             aria-label={isMine ? 'Сменить фото' : 'Фото участника'}
             className={`relative flex h-24 w-24 items-center justify-center overflow-hidden rounded-full text-4xl font-bold text-white ${
-              viewing === 'me'
+              p.color === 'blue'
                 ? 'bg-gradient-to-br from-[#3B82F6] to-[#60A5FA]'
                 : 'bg-gradient-to-br from-[#F97316] to-[#FB923C]'
             }`}
@@ -157,20 +169,31 @@ export default function ProfileScreen({ who, onClose }: Props) {
 
         {/* Правка имени и фото (только свой профиль) */}
         {isMine && edit && (
-          <div className="mt-4 flex gap-2 rounded-xl border border-dashed border-line bg-card p-3">
-            <input
-              className="min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-accent"
-              value={p.name}
-              maxLength={30}
-              onChange={(e) => setProfile('me', { name: e.target.value })}
-              placeholder="Ваше имя"
-            />
-            <button
-              onClick={() => fileRef.current?.click()}
-              className="shrink-0 rounded-lg border border-line bg-surface px-3 py-2 text-sm font-semibold"
-            >
-              📷 Фото
-            </button>
+          <div className="mt-4 rounded-xl border border-dashed border-line bg-card p-3">
+            <div className="flex gap-2">
+              <input
+                className="min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink outline-none focus:border-accent"
+                value={p.name}
+                maxLength={30}
+                onChange={(e) => setProfile('me', { name: e.target.value })}
+                onBlur={() => {
+                  const name = p.name.trim()
+                  if (name) {
+                    void saveProfile({ display_name: name }).then((ok) => ok && flashSaved())
+                  }
+                }}
+                placeholder="Ваше имя"
+              />
+              <button
+                onClick={() => fileRef.current?.click()}
+                className="shrink-0 rounded-lg border border-line bg-surface px-3 py-2 text-sm font-semibold"
+              >
+                📷 Фото
+              </button>
+            </div>
+            <div className="mt-1.5 h-4 text-xs font-semibold text-ok">
+              {saved ? '✓ Сохранено' : busy ? 'Сохранение…' : ''}
+            </div>
           </div>
         )}
 

@@ -5,6 +5,8 @@ import Stats from './screens/Stats'
 import Settings from './screens/Settings'
 import CreateTask from './screens/CreateTask'
 import ProfileScreen from './screens/Profile'
+import Onboarding from './screens/Onboarding'
+import { AuthProvider, useAuth } from './lib/auth'
 import type { Assignee } from './lib/types'
 
 type Route = 'today' | 'calendar' | 'stats' | 'settings'
@@ -21,7 +23,17 @@ function routeFromHash(): Route {
   return (TABS.some((t) => t.id === h) ? h : 'today') as Route
 }
 
-export default function App() {
+function Splash({ text }: { text: string }) {
+  return (
+    <div className="flex min-h-dvh flex-col items-center justify-center gap-3 text-center">
+      <div className="text-4xl">🐱</div>
+      <div className="text-sm font-semibold text-ink2">{text}</div>
+    </div>
+  )
+}
+
+function Shell() {
+  const { ready, error, me } = useAuth()
   const [route, setRoute] = useState<Route>(routeFromHash)
   const [dark, setDark] = useState<boolean>(() => {
     const saved = localStorage.getItem('kisik-theme')
@@ -44,6 +56,22 @@ export default function App() {
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute('content', dark ? '#1e1b2e' : '#8b5cf6')
   }, [dark])
+
+  if (!ready) return <Splash text="Проверяем сессию…" />
+  if (error)
+    return (
+      <div className="flex min-h-dvh flex-col items-center justify-center gap-4 px-6 text-center">
+        <div className="text-4xl">🙀</div>
+        <p className="max-w-xs text-sm font-semibold text-ink2">{error}</p>
+        <button
+          onClick={() => window.location.reload()}
+          className="rounded-2xl bg-accent px-6 py-3 text-sm font-bold text-white shadow-lg"
+        >
+          Попробовать снова
+        </button>
+      </div>
+    )
+  if (!me || !me.pair_id) return <Onboarding />
 
   return (
     <div className="min-h-dvh bg-surface text-ink">
@@ -81,5 +109,13 @@ export default function App() {
       {creating && <CreateTask onClose={() => setCreating(false)} />}
       {profile && <ProfileScreen who={profile} onClose={() => setProfile(null)} />}
     </div>
+  )
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <Shell />
+    </AuthProvider>
   )
 }
