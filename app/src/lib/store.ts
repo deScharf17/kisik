@@ -60,7 +60,14 @@ function seed(): AppState {
     }),
     mk({ emoji: '🧹', title: 'Уборка: кухня', type: 'shared', assignee: 'me', dueTime: '20:30', rooms: ['Кухня'] }),
     mk({ emoji: '🍽', title: 'Помыть посуду', type: 'shared', assignee: 'partner', dueTime: '09:00' }),
-    mk({ emoji: '🚽', title: 'Поменять лоток', type: 'cat', assignee: 'me', dueTime: '21:00' }),
+    mk({
+      emoji: '🚽',
+      title: 'Поменять лоток',
+      type: 'cat',
+      assignee: 'me',
+      dueTime: '21:00',
+      recurrence: { freq: 'daily' },
+    }),
     mk({
       emoji: '🍖',
       title: 'Покормить',

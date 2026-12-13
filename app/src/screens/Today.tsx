@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useAppState, cycleStatus } from '../lib/store'
-import { TYPES, ymd, pad2, type Assignee, type Task, type TaskStatus } from '../lib/types'
+import { TYPES, ymd, pad2, recurrenceLabel, type Assignee, type Task, type TaskStatus } from '../lib/types'
 
 interface Props {
   onCreate: () => void
@@ -75,21 +75,29 @@ function TaskCard({
             />
             {profile.name}
           </span>
+          {t.recurrence && (
+            <span
+              title="Повторяющееся дело"
+              className="rounded-full bg-chip px-2 py-0.5 font-bold text-chipink"
+            >
+              🔁 {recurrenceLabel(t.recurrence)}
+            </span>
+          )}
         </div>
         {t.comment && <div className="mt-1 truncate text-xs text-ink2">💬 {t.comment}</div>}
       </div>
       <button
         onClick={onCycle}
         aria-label={STATUS_LABEL[t.status]}
-        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 text-sm font-bold transition-colors ${
+        className={`mt-0.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-bold transition-colors ${
           done
-            ? 'border-ok bg-ok text-white'
+            ? 'bg-ok text-white'
             : wip
-              ? 'border-accent text-accent'
-              : 'border-line text-transparent'
+              ? 'border-[1.5px] border-accent bg-accent/10 text-accent'
+              : 'bg-accent text-white shadow-sm'
         }`}
       >
-        {wip ? '↻' : '✓'}
+        {done ? 'Готово' : wip ? 'В работе' : 'Сделать'}
       </button>
     </div>
   )

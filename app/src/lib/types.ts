@@ -3,6 +3,11 @@ export type Assignee = 'me' | 'partner'
 export type TaskStatus = 'new' | 'in_progress' | 'done'
 export type TemplateKind = 'personal' | 'shared' | 'cat'
 
+/** Регулярность дела (ТЗ FR-6): ежедневно или по дням недели (1=Пн … 7=Вс) */
+export type Recurrence =
+  | { freq: 'daily' }
+  | { freq: 'weekly'; days: number[] }
+
 export interface Task {
   id: string
   emoji: string
@@ -13,6 +18,7 @@ export interface Task {
   dueTime: string // HH:MM
   comment: string
   rooms?: string[] // выбранные комнаты (для уборки)
+  recurrence?: Recurrence // undefined = разовое дело
   status: TaskStatus
   createdAt: string
   completedAt?: string
@@ -72,6 +78,24 @@ export const TYPES: TypeInfo[] = [
 
 export const typeInfo = (t: TaskType): TypeInfo => TYPES.find((x) => x.id === t)!
 export const kindForType = (t: TaskType): TemplateKind => typeInfo(t).kind
+
+export const WEEK_DAYS = [
+  { n: 1, short: 'Пн' },
+  { n: 2, short: 'Вт' },
+  { n: 3, short: 'Ср' },
+  { n: 4, short: 'Чт' },
+  { n: 5, short: 'Пт' },
+  { n: 6, short: 'Сб' },
+  { n: 7, short: 'Вс' },
+]
+
+/** Подпись регулярности для карточки: «Ежедневно» / «Пн, Ср, Пт» */
+export function recurrenceLabel(r: Recurrence): string {
+  if (r.freq === 'daily') return 'Ежедневно'
+  return WEEK_DAYS.filter((d) => r.days.includes(d.n))
+    .map((d) => d.short)
+    .join(', ')
+}
 
 export function pad2(n: number): string {
   return String(n).padStart(2, '0')

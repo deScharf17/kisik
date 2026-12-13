@@ -5,6 +5,8 @@ import {
   kindForType,
   typeInfo,
   ymd,
+  WEEK_DAYS,
+  recurrenceLabel,
   type Assignee,
   type Task,
   type TaskType,
@@ -30,6 +32,9 @@ export default function CreateTask({ onClose }: Props) {
   const [comment, setComment] = useState('')
   const [remember, setRemember] = useState(true)
   const [rooms, setRooms] = useState<string[]>(() => ['Кухня'])
+  const [repeat, setRepeat] = useState(false)
+  const [freq, setFreq] = useState<'daily' | 'weekly'>('daily')
+  const [days, setDays] = useState<number[]>([])
   const titleRef = useRef<HTMLInputElement>(null)
 
   const kind = kindForType(type)
@@ -38,7 +43,10 @@ export default function CreateTask({ onClose }: Props) {
   const showRooms = trimmed === CLEAN_TITLE
   const exists = suggestions.some((t) => t.title.toLowerCase() === trimmed.toLowerCase())
   const showRemember = !!trimmed && !exists && !showRooms
-  const canSubmit = !!trimmed && (!showRooms || rooms.length > 0)
+  const canSubmit =
+    !!trimmed &&
+    (!showRooms || rooms.length > 0) &&
+    (!repeat || freq === 'daily' || days.length > 0)
   const notToday = dueDate !== ymd(new Date())
 
   const pickType = (t: TaskType) => {
@@ -71,6 +79,11 @@ export default function CreateTask({ onClose }: Props) {
       dueTime,
       comment: comment.trim(),
       rooms: showRooms ? rooms : undefined,
+      recurrence: repeat
+        ? freq === 'daily'
+          ? { freq: 'daily' }
+          : { freq: 'weekly', days: [...days].sort((a, b) => a - b) }
+        : undefined,
       status: 'new',
       createdAt: new Date().toISOString(),
     }
@@ -298,6 +311,78 @@ export default function CreateTask({ onClose }: Props) {
             ? 'Не на сегодня — дело появится в списке в нужный день.'
             : `По умолчанию — сегодня в ${DEFAULT_TIME} («обычное время прихода» — настроим в настройках).`}
         </div>
+
+        {/* Повтор */}
+        <label className="mt-5 flex cursor-pointer items-center gap-2.5 rounded-xl border border-dashed border-line bg-card px-3 py-2.5">
+          <input
+            type="checkbox"
+            checked={repeat}
+            onChange={(e) => setRepeat(e.target.checked)}
+            className="h-4 w-4 accent-accent"
+          />
+          <span className="text-[13px] font-bold">🔁 Повторять регулярно</span>
+        </label>
+
+        {repeat && (
+          <div className="mt-2 rounded-xl border border-line bg-card p-3">
+            <div className="flex gap-2">
+              <button
+                onClick={() => setFreq('daily')}
+                className={`flex-1 rounded-full border-[1.5px] px-3 py-2 text-[13px] font-semibold transition-colors ${
+                  freq === 'daily'
+                    ? 'border-accent bg-accent/10 text-accent'
+                    : 'border-line bg-surface text-ink'
+                }`}
+              >
+                ☀️ Ежедневно
+              </button>
+              <button
+                onClick={() => setFreq('weekly')}
+                className={`flex-1 rounded-full border-[1.5px] px-3 py-2 text-[13px] font-semibold transition-colors ${
+                  freq === 'weekly'
+                    ? 'border-accent bg-accent/10 text-accent'
+                    : 'border-line bg-surface text-ink'
+                }`}
+              >
+                📅 По дням недели
+              </button>
+            </div>
+
+            {freq === 'weekly' && (
+              <div className="mt-2.5 flex flex-wrap gap-1.5">
+                {WEEK_DAYS.map((d) => (
+                  <button
+                    key={d.n}
+                    onClick={() =>
+                      setDays((ds) =>
+                        ds.includes(d.n) ? ds.filter((x) => x !== d.n) : [...ds, d.n],
+                      )
+                    }
+                    className={`rounded-full border-[1.5px] px-2.5 py-1.5 text-xs font-bold transition-colors ${
+                      days.includes(d.n)
+                        ? 'border-accent bg-accent/10 text-accent'
+                        : 'border-line bg-surface text-ink2'
+                    }`}
+                  >
+                    {d.short}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div className="mt-2.5 text-xs text-ink2">
+              {freq === 'daily' ? (
+                <>Будет появляться каждый день в {dueTime} (время из поля «Срок»).</>
+              ) : days.length > 0 ? (
+                <>
+                  Будет появляться: {recurrenceLabel({ freq: 'weekly', days })} в {dueTime}.
+                </>
+              ) : (
+                <b className="text-red-600 dark:text-red-400">Отметьте дни недели</b>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Комментарий */}
         <div className={`${label} mt-5`}>
