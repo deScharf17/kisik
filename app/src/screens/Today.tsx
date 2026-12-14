@@ -5,9 +5,10 @@ import { TYPES, ymd, pad2, recurrenceLabel, type Assignee, type Task, type TaskS
 interface Props {
   onCreate: () => void
   onProfile: (who: Assignee) => void
+  onOpen: (taskId: string) => void
 }
 
-const STATUS_LABEL: Record<TaskStatus, string> = {
+const STATUS_LABEL: Partial<Record<TaskStatus, string>> = {
   new: 'Взять в работу',
   in_progress: 'Отметить готовым',
   done: 'Вернуть в работу',
@@ -30,18 +31,24 @@ function TaskCard({
   profile,
   now,
   onCycle,
+  onOpen,
 }: {
   t: Task
   profile: { name: string; color: 'blue' | 'orange' }
   now: Date
   onCycle: () => void
+  onOpen: () => void
 }) {
   const due = dueInfo(t, now)
   const done = t.status === 'done'
   const wip = t.status === 'in_progress'
   return (
     <div
-      className={`flex items-start gap-3 rounded-2xl bg-card p-3 shadow-sm ${
+      onClick={onOpen}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => e.key === 'Enter' && onOpen()}
+      className={`flex cursor-pointer items-start gap-3 rounded-2xl bg-card p-3 shadow-sm transition-colors hover:bg-card/70 ${
         done ? 'opacity-70' : ''
       }`}
     >
@@ -87,23 +94,28 @@ function TaskCard({
         {t.comment && <div className="mt-1 truncate text-xs text-ink2">💬 {t.comment}</div>}
       </div>
       <button
-        onClick={onCycle}
-        aria-label={STATUS_LABEL[t.status]}
+        onClick={(e) => {
+          e.stopPropagation()
+          onCycle()
+        }}
+        aria-label={STATUS_LABEL[t.status] ?? 'Вернуть в работу'}
         className={`mt-0.5 shrink-0 rounded-full px-3 py-1.5 text-xs font-bold transition-colors ${
           done
             ? 'bg-ok text-white'
             : wip
               ? 'border-[1.5px] border-accent bg-accent/10 text-accent'
-              : 'bg-accent text-white shadow-sm'
+              : t.status === 'cancelled'
+                ? 'border-[1.5px] border-line bg-card text-ink2'
+                : 'bg-accent text-white shadow-sm'
         }`}
       >
-        {done ? 'Готово' : wip ? 'В работе' : 'Сделать'}
+        {done ? 'Готово' : wip ? 'В работе' : t.status === 'cancelled' ? 'Вернуть' : 'Сделать'}
       </button>
     </div>
   )
 }
 
-export default function Today({ onCreate, onProfile }: Props) {
+export default function Today({ onCreate, onProfile, onOpen }: Props) {
   const { tasks, profiles } = useAppState()
   const [showDone, setShowDone] = useState(false)
 
@@ -112,9 +124,10 @@ export default function Today({ onCreate, onProfile }: Props) {
   const nowAt = `${today}T${pad2(now.getHours())}:${pad2(now.getMinutes())}`
 
   // «Сегодня»: все, что не позже сегодня (включая просроченные с прошлых дней)
-  const visible = tasks.filter((t) => t.dueDate <= today)
+  const visible = tasks.filter((t) => t.dueDate <= today && t.status !== 'cancelled')
   const active = visible.filter((t) => t.status !== 'done')
   const done = visible.filter((t) => t.status === 'done')
+  const cancelled = tasks.filter((t) => t.dueDate <= today && t.status === 'cancelled')
 
   const sortFn = (a: Task, b: Task) => {
     const ka = `${a.dueDate}T${a.dueTime}`
@@ -192,6 +205,7 @@ export default function Today({ onCreate, onProfile }: Props) {
                   profile={profiles[t.assignee]}
                   now={now}
                   onCycle={() => cycleStatus(t.id)}
+                  onOpen={() => onOpen(t.id)}
                 />
               ))}
             </div>
@@ -213,13 +227,14 @@ export default function Today({ onCreate, onProfile }: Props) {
           </button>
           {showDone && (
             <div className="mt-2 space-y-2">
-              {done.sort(sortFn).map((t) => (
+              {[...done, ...cancelled].sort(sortFn).map((t) => (
                 <TaskCard
                   key={t.id}
                   t={t}
                   profile={profiles[t.assignee]}
                   now={now}
                   onCycle={() => cycleStatus(t.id)}
+                  onOpen={() => onOpen(t.id)}
                 />
               ))}
             </div>
@@ -228,7 +243,7 @@ export default function Today({ onCreate, onProfile }: Props) {
       )}
 
       <p className="mt-6 text-center text-xs text-ink2">
-        Данные хранятся на телефоне · синхронизация — M3 🐾
+        Общие дела пары · синхронизируются с сервером 🐾
       </p>
 
       {/* FAB */}

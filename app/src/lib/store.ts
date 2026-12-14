@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import type { AppState, Assignee, PersonStats, Profile, Task, TaskStatus, Template, TaskType } from './types'
 import { ymd, pad2 } from './types'
 import { BUILTIN_TEMPLATES } from './templates'
+import { enqueueDel, enqueueEvent, enqueuePut } from './tasksSync'
 
 const KEY = 'kisik-state-v1'
 
@@ -42,6 +43,7 @@ function seed(): AppState {
     comment: '',
     status: 'new',
     createdAt: new Date().toISOString(),
+    demo: true, // демо-сид не уходит в общую БД
     ...t,
   })
 
@@ -156,6 +158,11 @@ function getState(): AppState {
   return state
 }
 
+/** Сырой доступ к состоянию (для синхронизации) */
+export function getTasks(): Task[] {
+  return state.tasks
+}
+
 export function useAppState(): AppState {
   return useSyncExternalStore(subscribe, getState, getState)
 }
@@ -164,6 +171,15 @@ export function useAppState(): AppState {
 
 export function addTask(t: Task) {
   commit({ ...state, tasks: [...state.tasks, t] })
+  if (!t.demo) {
+    enqueuePut(t)
+    enqueueEvent(t.id, 'created')
+  }
+}
+
+/** Заменить список дел (после синхронизации с сервером) */
+export function replaceTasks(tasks: Task[]) {
+  commit({ ...state, tasks })
 }
 
 function countDone(t: Task, s: PersonStats, now: Date): PersonStats {
@@ -199,7 +215,7 @@ function uncountDone(t: Task, s: PersonStats): PersonStats {
   }
 }
 
-/** Новое → В работе → Готово → Новое */
+/** Новое → В работе → Готово → Новое (из «Отменено» — возврат в работу) */
 export function cycleStatus(id: string) {
   const t0 = state.tasks.find((t) => t.id === id)
   if (!t0) return
@@ -229,6 +245,58 @@ export function cycleStatus(id: string) {
     stats,
     tasks: state.tasks.map((t) => (t.id === id ? task : t)),
   })
+  if (!task.demo) {
+    enqueuePut(task)
+    enqueueEvent(
+      id,
+      next === 'in_progress' ? 'started' : next === 'done' ? 'completed' : 'reopened',
+    )
+  }
+}
+
+/** Отменить дело (создатель; подтверждение — на клиенте) */
+export function cancelTask(id: string) {
+  const t0 = state.tasks.find((t) => t.id === id)
+  if (!t0 || t0.status === 'cancelled') return
+
+  let stats = state.stats
+  if (t0.status === 'done') stats = { ...stats, [t0.assignee]: uncountDone(t0, stats[t0.assignee]) }
+
+  const task: Task = { ...t0, status: 'cancelled', completedAt: undefined, countedOnTime: undefined }
+  commit({
+    ...state,
+    stats,
+    tasks: state.tasks.map((t) => (t.id === id ? task : t)),
+  })
+  if (!task.demo) {
+    enqueuePut(task)
+    enqueueEvent(id, 'cancelled')
+  }
+}
+
+/** Правка дела (создатель): поля, перенос срока */
+export function updateTask(id: string, patch: Partial<Task>) {
+  const t0 = state.tasks.find((t) => t.id === id)
+  if (!t0) return
+
+  const task: Task = { ...t0, ...patch, id: t0.id }
+  const rescheduled = patch.dueDate !== undefined || patch.dueTime !== undefined
+  commit({ ...state, tasks: state.tasks.map((t) => (t.id === id ? task : t)) })
+  if (!task.demo) {
+    enqueuePut(task)
+    enqueueEvent(id, rescheduled && Object.keys(patch).length <= 2 ? 'rescheduled' : 'edited')
+  }
+}
+
+/** Удалить дело (создатель) */
+export function deleteTask(id: string) {
+  const t0 = state.tasks.find((t) => t.id === id)
+  if (!t0) return
+
+  let stats = state.stats
+  if (t0.status === 'done') stats = { ...stats, [t0.assignee]: uncountDone(t0, stats[t0.assignee]) }
+  commit({ ...state, stats, tasks: state.tasks.filter((t) => t.id !== id) })
+  if (!t0.demo) enqueueDel(id)
 }
 
 export function addTemplate(t: Template) {

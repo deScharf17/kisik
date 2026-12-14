@@ -2,7 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import type { ReactNode } from 'react'
 import { supabase, rpcErrorName } from './supabase'
 import type { PairRow, ProfileRow } from './supabase'
-import { setProfile, setPairSince } from './store'
+import { setProfile, setPairSince, replaceTasks, getTasks } from './store'
+import { clearSyncContext, setSyncContext, syncNow } from './tasksSync'
 import type { Assignee } from './types'
 
 interface AuthState {
@@ -58,16 +59,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data } = await withTimeout(supabase.auth.getUser())
     const uid = data.user?.id
     if (!uid) {
+      clearSyncContext()
       setMe(null)
       setPartner(null)
       setPair(null)
       return
     }
 
-    const { data: rows, error: err } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('id', uid)
+    const { data: rows, error: err } = await withTimeout(
+      supabase.from('profiles').select('*').eq('id', uid),
+    )
     if (err || !rows || rows.length === 0) {
       setMe(null)
       setPartner(null)
@@ -80,14 +81,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     syncToStore(myRow, 'me')
 
     if (!myRow.pair_id) {
+      clearSyncContext()
       setPartner(null)
       setPair(null)
       return
     }
 
     const [{ data: pairRows }, { data: members }] = await Promise.all([
-      supabase.from('pairs').select('*').eq('id', myRow.pair_id),
-      supabase.from('profiles').select('*').eq('pair_id', myRow.pair_id),
+      withTimeout(supabase.from('pairs').select('*').eq('id', myRow.pair_id)),
+      withTimeout(supabase.from('profiles').select('*').eq('pair_id', myRow.pair_id)),
     ])
 
     const pairRow = (pairRows?.[0] as PairRow | undefined) ?? null
@@ -97,11 +99,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const other = ((members as ProfileRow[] | null) ?? []).find((m) => m.id !== uid) ?? null
     setPartner(other)
     if (other) syncToStore(other, 'partner')
+
+    // M3: общие дела — ставим контекст синхронизации и тянем список
+    setSyncContext({
+      pairId: myRow.pair_id,
+      myId: uid,
+      myColor: myRow.color,
+      partnerId: other?.id ?? null,
+    })
+    try {
+      const merged = await syncNow(getTasks())
+      if (merged) replaceTasks(merged)
+    } catch (e) {
+      console.warn('tasks sync failed', e) // офлайн — работаем на локальном списке
+    }
   }, [])
 
   const syncToStore = (row: ProfileRow, who: Assignee) => {
     setProfile(who, { name: row.display_name, photo: row.photo ?? '', color: row.color })
   }
+
+  // M3: вернулись в вкладку — подтягиваем свежий список дел
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void load().catch((e) => console.warn('reload failed', e))
+      }
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [load])
 
   useEffect(() => {
     mounted.current = true
@@ -184,10 +211,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const saveProfile = (patch: { display_name?: string; photo?: string | null }) =>
     run(async () => {
       if (!me) return false
-      const { error: err } = await supabase
-        .from('profiles')
-        .update(patch)
-        .eq('id', me.id)
+      const { error: err } = await withTimeout(
+        supabase.from('profiles').update(patch).eq('id', me.id),
+      )
       if (err) throw new Error(err.message)
       await load()
       return true

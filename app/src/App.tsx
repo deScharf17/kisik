@@ -4,6 +4,7 @@ import Calendar from './screens/Calendar'
 import Stats from './screens/Stats'
 import Settings from './screens/Settings'
 import CreateTask from './screens/CreateTask'
+import TaskDetail from './screens/TaskDetail'
 import ProfileScreen from './screens/Profile'
 import Onboarding from './screens/Onboarding'
 import { AuthProvider, useAuth } from './lib/auth'
@@ -42,6 +43,7 @@ function Shell() {
   })
   const [creating, setCreating] = useState(false)
   const [profile, setProfile] = useState<Assignee | null>(null)
+  const [openTask, setOpenTask] = useState<string | null>(null)
 
   useEffect(() => {
     const onHash = () => setRoute(routeFromHash())
@@ -76,7 +78,9 @@ function Shell() {
   return (
     <div className="min-h-dvh bg-surface text-ink">
       <div className="mx-auto w-full max-w-lg px-4 pt-3 pb-28">
-        {route === 'today' && <Today onCreate={() => setCreating(true)} onProfile={setProfile} />}
+        {route === 'today' && (
+          <Today onCreate={() => setCreating(true)} onProfile={setProfile} onOpen={setOpenTask} />
+        )}
         {route === 'calendar' && <Calendar />}
         {route === 'stats' && <Stats />}
         {route === 'settings' && <Settings dark={dark} setDark={setDark} />}
@@ -107,6 +111,9 @@ function Shell() {
 
       {/* Полноэкранные модалки */}
       {creating && <CreateTask onClose={() => setCreating(false)} />}
+      {openTask && (
+        <TaskDetail taskId={openTask} onClose={() => setOpenTask(null)} onProfile={setProfile} />
+      )}
       {profile && <ProfileScreen who={profile} onClose={() => setProfile(null)} />}
     </div>
   )

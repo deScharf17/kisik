@@ -1,6 +1,6 @@
 export type TaskType = 'personal' | 'partner' | 'shared' | 'cat'
 export type Assignee = 'me' | 'partner'
-export type TaskStatus = 'new' | 'in_progress' | 'done'
+export type TaskStatus = 'new' | 'in_progress' | 'done' | 'cancelled'
 export type TemplateKind = 'personal' | 'shared' | 'cat'
 
 /** Регулярность дела (ТЗ FR-6): ежедневно или по дням недели (1=Пн … 7=Вс) */
@@ -19,6 +19,9 @@ export interface Task {
   comment: string
   rooms?: string[] // выбранные комнаты (для уборки)
   recurrence?: Recurrence // undefined = разовое дело
+  creator?: Assignee // кто создал (правки/удаление — только у создателя); undefined = «я»
+  demo?: boolean // демо-сид: на сервер не синхронизируется
+  synced?: boolean // уже был на сервере (при слиянии пропадение = удаление партнёром)
   status: TaskStatus
   createdAt: string
   completedAt?: string
