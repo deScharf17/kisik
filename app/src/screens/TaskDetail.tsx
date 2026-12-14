@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useAppState, cancelTask, cycleStatus, deleteTask, updateTask } from '../lib/store'
-import { fetchHistory, type EventAction, type HistoryItem } from '../lib/tasksSync'
-import { TYPES, recurrenceLabel, ymd } from '../lib/types'
+import { fetchHistory, fetchMessages, sendMessage, type EventAction, type HistoryItem } from '../lib/tasksSync'
+import { TYPES, recurrenceLabel, ymd, type Message } from '../lib/types'
+import { useAuth } from '../lib/auth'
+import PhotoStrip from '../components/PhotoStrip'
 
 interface Props {
   taskId: string
@@ -33,8 +35,11 @@ function fmtAt(iso: string): string {
 
 export default function TaskDetail({ taskId, onClose, onProfile }: Props) {
   const { tasks, profiles } = useAppState()
+  const { me } = useAuth()
   const t = tasks.find((x) => x.id === taskId)
   const [history, setHistory] = useState<HistoryItem[] | 'error' | null>(null)
+  const [msgs, setMsgs] = useState<Message[] | 'error' | null>(null)
+  const [msgText, setMsgText] = useState('')
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState({ title: '', comment: '', dueDate: '', dueTime: '' })
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -47,6 +52,34 @@ export default function TaskDetail({ taskId, onClose, onProfile }: Props) {
     })
     return () => {
       alive = false
+    }
+  }, [taskId])
+
+  // Обсуждение дела: загрузка + опрос, пока карточка открыта
+  useEffect(() => {
+    let alive = true
+    const apply = async () => {
+      const fetched = await fetchMessages({ taskId })
+      if (!alive) return
+      if (fetched === 'error') {
+        setMsgs((prev) => (prev === null ? 'error' : prev))
+        return
+      }
+      setMsgs((prev) => {
+        const pending = Array.isArray(prev)
+          ? prev.filter((m) => m.pending && !fetched.some((f) => f.id === m.id))
+          : []
+        return [...fetched, ...pending]
+      })
+    }
+    setMsgs(null)
+    void apply()
+    const iv = setInterval(() => {
+      if (document.visibilityState === 'visible') void apply()
+    }, 10000)
+    return () => {
+      alive = false
+      clearInterval(iv)
     }
   }, [taskId])
 
@@ -85,6 +118,13 @@ export default function TaskDetail({ taskId, onClose, onProfile }: Props) {
     }
     deleteTask(taskId)
     onClose()
+  }
+
+  const sendMsg = () => {
+    const text = msgText.trim()
+    if (!text) return
+    setMsgs((prev) => [...(Array.isArray(prev) ? prev : []), sendMessage(text, taskId)])
+    setMsgText('')
   }
 
   const label = 'text-[13.5px] font-bold mb-1.5'
@@ -222,6 +262,80 @@ export default function TaskDetail({ taskId, onClose, onProfile }: Props) {
           ) : (
             <div className="text-sm text-ink2">{t.comment || '—'}</div>
           )}
+        </div>
+
+        {/* Фото */}
+        {me?.pair_id && (
+          <div className="mt-3 rounded-2xl bg-card p-4 shadow-sm">
+            <div className={label}>
+              Фото <span className="font-medium text-ink2">— до 3, необязательно</span>
+            </div>
+            <PhotoStrip
+              pairId={me.pair_id}
+              taskId={taskId}
+              photos={t.photos ?? []}
+              onChange={(paths) => updateTask(taskId, { photos: paths })}
+            />
+          </div>
+        )}
+
+        {/* Обсуждение */}
+        <div className="mt-3 rounded-2xl bg-card p-4 shadow-sm">
+          <div className={label}>Обсуждение</div>
+          {msgs === null && <div className="text-xs text-ink2">Загрузка…</div>}
+          {msgs === 'error' && (
+            <div className="text-xs text-ink2">Появится при следующем подключении</div>
+          )}
+          {Array.isArray(msgs) && msgs.length === 0 && (
+            <div className="text-xs text-ink2">Пока никто не писал — скажите что-нибудь 🐾</div>
+          )}
+          {Array.isArray(msgs) && msgs.length > 0 && (
+            <ul className="space-y-2">
+              {msgs.map((m) => (
+                <li
+                  key={m.id}
+                  className={`flex ${m.sender === 'me' ? 'justify-end' : 'justify-start'}`}
+                >
+                  <div
+                    className={`max-w-[85%] rounded-xl px-2.5 py-1.5 text-sm ${
+                      m.sender === 'me' ? 'bg-accent text-white' : 'bg-surface text-ink'
+                    }`}
+                  >
+                    <div className="text-[10px] font-bold opacity-70">
+                      {profiles[m.sender].name}
+                      {m.sender === 'me' ? ' (я)' : ''}
+                    </div>
+                    <div className="whitespace-pre-wrap break-words">{m.text}</div>
+                    <div className="mt-0.5 text-right text-[10px] opacity-70">
+                      {new Date(m.at).toLocaleTimeString('ru-RU', {
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                      {m.pending ? ' · …' : ''}
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="mt-2.5 flex gap-2">
+            <input
+              value={msgText}
+              onChange={(e) => setMsgText(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && sendMsg()}
+              maxLength={2000}
+              placeholder="Написать в обсуждение…"
+              className="h-9 min-w-0 flex-1 rounded-full border-[1.5px] border-line bg-surface px-3.5 text-sm outline-none focus:border-accent"
+            />
+            <button
+              onClick={sendMsg}
+              disabled={!msgText.trim()}
+              aria-label="Отправить"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-sm font-bold text-white disabled:opacity-40"
+            >
+              ↑
+            </button>
+          </div>
         </div>
 
         {/* История */}

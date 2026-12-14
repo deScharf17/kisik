@@ -3,6 +3,7 @@ import type { AppState, Assignee, PersonStats, Profile, Task, TaskStatus, Templa
 import { ymd, pad2 } from './types'
 import { BUILTIN_TEMPLATES } from './templates'
 import { enqueueDel, enqueueEvent, enqueuePut } from './tasksSync'
+import { deleteTaskPhotos } from './photos'
 
 const KEY = 'kisik-state-v1'
 
@@ -281,10 +282,14 @@ export function updateTask(id: string, patch: Partial<Task>) {
 
   const task: Task = { ...t0, ...patch, id: t0.id }
   const rescheduled = patch.dueDate !== undefined || patch.dueTime !== undefined
+  const photosOnly = Object.keys(patch).length === 1 && 'photos' in patch
   commit({ ...state, tasks: state.tasks.map((t) => (t.id === id ? task : t)) })
   if (!task.demo) {
     enqueuePut(task)
-    enqueueEvent(id, rescheduled && Object.keys(patch).length <= 2 ? 'rescheduled' : 'edited')
+    // Прикрепление фото — не «правка дела», в историю не пишем
+    if (!photosOnly) {
+      enqueueEvent(id, rescheduled && Object.keys(patch).length <= 2 ? 'rescheduled' : 'edited')
+    }
   }
 }
 
@@ -297,6 +302,7 @@ export function deleteTask(id: string) {
   if (t0.status === 'done') stats = { ...stats, [t0.assignee]: uncountDone(t0, stats[t0.assignee]) }
   commit({ ...state, stats, tasks: state.tasks.filter((t) => t.id !== id) })
   if (!t0.demo) enqueueDel(id)
+  if (t0.photos?.length) void deleteTaskPhotos(t0.photos)
 }
 
 export function addTemplate(t: Template) {

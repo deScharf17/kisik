@@ -20,6 +20,7 @@ export interface Task {
   rooms?: string[] // выбранные комнаты (для уборки)
   recurrence?: Recurrence // undefined = разовое дело
   creator?: Assignee // кто создал (правки/удаление — только у создателя); undefined = «я»
+  photos?: string[] // пути в Storage {pair}/{task}/{file}, до 3 штук
   demo?: boolean // демо-сид: на сервер не синхронизируется
   synced?: boolean // уже был на сервере (при слиянии пропадение = удаление партнёром)
   status: TaskStatus
@@ -34,6 +35,16 @@ export interface Template {
   title: string
   kind: TemplateKind
   builtin: boolean
+}
+
+/** Сообщение чата пары: общее (без taskId) или обсуждение/ссылка на дело */
+export interface Message {
+  id: string
+  sender: Assignee
+  taskId?: string
+  text: string
+  at: string // ISO
+  pending?: boolean // ещё не дошло до сервера
 }
 
 export interface Profile {

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import Today from './screens/Today'
+import Chat from './screens/Chat'
 import Calendar from './screens/Calendar'
 import Stats from './screens/Stats'
 import Settings from './screens/Settings'
@@ -10,10 +11,11 @@ import Onboarding from './screens/Onboarding'
 import { AuthProvider, useAuth } from './lib/auth'
 import type { Assignee } from './lib/types'
 
-type Route = 'today' | 'calendar' | 'stats' | 'settings'
+type Route = 'today' | 'chat' | 'calendar' | 'stats' | 'settings'
 
 const TABS = [
   { id: 'today', label: 'Сегодня', icon: '📋' },
+  { id: 'chat', label: 'Чат', icon: '💬' },
   { id: 'calendar', label: 'Календарь', icon: '📅' },
   { id: 'stats', label: 'Статистика', icon: '📊' },
   { id: 'settings', label: 'Настройки', icon: '⚙️' },
@@ -77,14 +79,19 @@ function Shell() {
 
   return (
     <div className="min-h-dvh bg-surface text-ink">
-      <div className="mx-auto w-full max-w-lg px-4 pt-3 pb-28">
-        {route === 'today' && (
-          <Today onCreate={() => setCreating(true)} onProfile={setProfile} onOpen={setOpenTask} />
-        )}
-        {route === 'calendar' && <Calendar />}
-        {route === 'stats' && <Stats />}
-        {route === 'settings' && <Settings dark={dark} setDark={setDark} />}
-      </div>
+      {route === 'chat' ? (
+        // Чат живёт на всю высоту: лента скроллится сама, поле ввода над навигацией
+        <Chat onOpen={setOpenTask} />
+      ) : (
+        <div className="mx-auto w-full max-w-lg px-4 pt-3 pb-28">
+          {route === 'today' && (
+            <Today onCreate={() => setCreating(true)} onProfile={setProfile} onOpen={setOpenTask} />
+          )}
+          {route === 'calendar' && <Calendar />}
+          {route === 'stats' && <Stats />}
+          {route === 'settings' && <Settings dark={dark} setDark={setDark} />}
+        </div>
+      )}
 
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card/95 backdrop-blur">
         <div className="mx-auto flex max-w-lg">

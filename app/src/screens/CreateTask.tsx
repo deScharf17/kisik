@@ -13,6 +13,9 @@ import {
 } from '../lib/types'
 import { CLEAN_TITLE, EMOJI_PICKER, ROOMS, cleanTaskTitle } from '../lib/templates'
 import type { Template } from '../lib/types'
+import { useAuth } from '../lib/auth'
+import { deleteTaskPhotos } from '../lib/photos'
+import PhotoStrip from '../components/PhotoStrip'
 
 /** M6: заменим на «обычное время прихода» из настроек */
 const DEFAULT_TIME = '19:00'
@@ -23,6 +26,7 @@ interface Props {
 
 export default function CreateTask({ onClose }: Props) {
   const { templates, profiles } = useAppState()
+  const { me } = useAuth()
   const [type, setType] = useState<TaskType>('shared')
   const [assignee, setAssignee] = useState<Assignee>(typeInfo('shared').defaultAssignee)
   const [emoji, setEmoji] = useState('📌')
@@ -35,7 +39,17 @@ export default function CreateTask({ onClose }: Props) {
   const [repeat, setRepeat] = useState(false)
   const [freq, setFreq] = useState<'daily' | 'weekly'>('daily')
   const [days, setDays] = useState<number[]>([])
+  // id дела нужен заранее: фото грузятся в Storage до создания дела
+  const [taskId] = useState(() => uid())
+  const [photos, setPhotos] = useState<string[]>([])
+  const submittedRef = useRef(false)
   const titleRef = useRef<HTMLInputElement>(null)
+
+  /** Закрытие без создания: залитые фото удаляем, чтобы не копились впустую */
+  const cancel = () => {
+    if (!submittedRef.current && photos.length) void deleteTaskPhotos(photos)
+    onClose()
+  }
 
   const kind = kindForType(type)
   const suggestions = templates.filter((t) => t.kind === kind)
@@ -66,11 +80,12 @@ export default function CreateTask({ onClose }: Props) {
 
   const submit = () => {
     if (!canSubmit) return
+    submittedRef.current = true
     if (showRemember && !exists) {
       addTemplate({ id: uid(), emoji, title: trimmed, kind, builtin: false })
     }
     const task: Task = {
-      id: uid(),
+      id: taskId,
       emoji,
       title: showRooms ? cleanTaskTitle(rooms) : trimmed,
       type,
@@ -79,6 +94,7 @@ export default function CreateTask({ onClose }: Props) {
       dueTime,
       comment: comment.trim(),
       rooms: showRooms ? rooms : undefined,
+      photos: photos.length ? photos : undefined,
       recurrence: repeat
         ? freq === 'daily'
           ? { freq: 'daily' }
@@ -100,7 +116,7 @@ export default function CreateTask({ onClose }: Props) {
     <div className="sheet-in fixed inset-0 z-50 flex flex-col bg-surface text-ink">
       <header className="flex items-center justify-between border-b border-line bg-card px-4 py-3">
         <button
-          onClick={onClose}
+          onClick={cancel}
           aria-label="Закрыть"
           className="flex h-9 w-9 items-center justify-center rounded-full bg-surface text-ink2"
         >
@@ -396,6 +412,21 @@ export default function CreateTask({ onClose }: Props) {
           onChange={(e) => setComment(e.target.value)}
           placeholder="Например: молоко, сыр, кофе"
         />
+
+        {/* Фото */}
+        {me?.pair_id && (
+          <>
+            <div className={`${label} mt-5`}>
+              Фото <span className={hint}>— до 3, необязательно</span>
+            </div>
+            <PhotoStrip
+              pairId={me.pair_id}
+              taskId={taskId}
+              photos={photos}
+              onChange={setPhotos}
+            />
+          </>
+        )}
 
         {/* Запомнить */}
         {showRemember && (

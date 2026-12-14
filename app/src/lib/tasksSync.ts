@@ -1,5 +1,5 @@
 import { supabase } from './supabase'
-import type { Assignee, Recurrence, Task, TaskStatus, TaskType } from './types'
+import type { Assignee, Message, Recurrence, Task, TaskStatus, TaskType } from './types'
 
 /**
  * Синхронизация дел пары с Supabase (M3).
@@ -47,6 +47,7 @@ type Op =
   | { k: 'put'; t: Task }
   | { k: 'del'; id: string }
   | { k: 'ev'; id: string; taskId: string; action: EventAction }
+  | { k: 'msg'; id: string; taskId?: string; text: string }
 
 const OUTBOX_KEY = 'kisik-outbox-v1'
 
@@ -111,6 +112,22 @@ export function enqueueEvent(taskId: string, action: EventAction) {
   void flush()
 }
 
+/** Сообщение чата: возвращается сразу с pending для мгновенного эха */
+export function sendMessage(text: string, taskId?: string): Message {
+  const m: Message = {
+    id: genId(),
+    sender: 'me',
+    taskId,
+    text: text.trim(),
+    at: new Date().toISOString(),
+    pending: true,
+  }
+  outbox.push({ k: 'msg', id: m.id, taskId, text: m.text })
+  save()
+  void flush()
+  return m
+}
+
 /* ──────────────────────────── flush ──────────────────────────── */
 
 let flushing = false
@@ -152,6 +169,16 @@ async function runOp(op: Op): Promise<'done' | 'retry'> {
       ;({ error } = await withTimeout(supabase.from('tasks').upsert(taskToRow(op.t, c))))
     } else if (op.k === 'del') {
       ;({ error } = await withTimeout(supabase.from('tasks').delete().eq('id', op.id)))
+    } else if (op.k === 'msg') {
+      ;({ error } = await withTimeout(
+        supabase.from('messages').insert({
+          id: op.id,
+          pair_id: c.pairId,
+          sender_id: c.myId,
+          task_id: op.taskId ?? null,
+          text: op.text,
+        }),
+      ))
     } else {
       ;({ error } = await withTimeout(
         supabase.from('task_events').insert({
@@ -192,6 +219,7 @@ interface TaskRow {
   comment: string
   rooms: string[] | null
   recurrence: Recurrence | null
+  photos: string[] | null
   status: TaskStatus
   created_at: string
   completed_at: string | null
@@ -213,6 +241,7 @@ function taskToRow(t: Task, c: SyncCtx) {
     comment: t.comment,
     rooms: t.rooms ?? null,
     recurrence: t.recurrence ?? null,
+    photos: t.photos ?? null,
     status: t.status,
     created_at: t.createdAt,
     completed_at: t.completedAt ?? null,
@@ -233,6 +262,7 @@ function rowToTask(r: TaskRow, c: SyncCtx): Task {
     comment: r.comment ?? '',
     rooms: r.rooms ?? undefined,
     recurrence: r.recurrence ?? undefined,
+    photos: r.photos ?? undefined,
     status: r.status,
     createdAt: r.created_at,
     completedAt: r.completed_at ?? undefined,
@@ -269,6 +299,50 @@ export async function fetchHistory(taskId: string): Promise<HistoryItem[] | 'err
     )
   } catch (e) {
     console.warn('sync: история недоступна —', e)
+    return 'error'
+  }
+}
+
+interface MessageRow {
+  id: string
+  sender_id: string
+  task_id: string | null
+  text: string
+  created_at: string
+}
+
+/**
+ * Сообщения: общий чат (без аргумента) или обсуждение дела (с taskId).
+ * Последние 200, по возрастанию. 'error' — сеть недоступна.
+ *
+ * Одна таблица на два треда, различаем их по text:
+ *   task_id задан + text пустой  → карточка-ссылка в общем чате;
+ *   task_id задан + text есть    → обсуждение дела.
+ * Поэтому общий чат берёт и то и другое, а обсуждение — только с текстом.
+ */
+export async function fetchMessages(opts?: { taskId?: string }): Promise<Message[] | 'error'> {
+  const c = ctx
+  if (!c) return []
+  try {
+    let q = supabase.from('messages').select('*').eq('pair_id', c.pairId)
+    q = opts?.taskId
+      ? q.eq('task_id', opts.taskId).neq('text', '')
+      : q.or('task_id.is.null,text.eq.')
+    const { data, error } = await withTimeout(
+      q.order('created_at', { ascending: false }).limit(200),
+    )
+    if (error) throw new Error(error.message)
+    return ((data ?? []) as MessageRow[])
+      .map((r) => ({
+        id: r.id,
+        sender: (r.sender_id === c.myId ? 'me' : 'partner') as Assignee,
+        taskId: r.task_id ?? undefined,
+        text: r.text,
+        at: r.created_at,
+      }))
+      .reverse()
+  } catch (e) {
+    console.warn('sync: сообщения недоступны —', e)
     return 'error'
   }
 }
