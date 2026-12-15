@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useAuth } from '../lib/auth'
 import { setProfile } from '../lib/store'
+import { disablePush, enablePush, pushStatus, type PushStatus } from '../lib/push'
 
 interface Props {
   dark: boolean
@@ -36,6 +37,63 @@ export default function Settings({ dark, setDark }: Props) {
   const [editingName, setEditingName] = useState(false)
   const [nameDraft, setNameDraft] = useState('')
   const [copied, setCopied] = useState(false)
+  const [push, setPush] = useState<PushStatus | null>(null)
+  const [pushBusy, setPushBusy] = useState(false)
+
+  useEffect(() => {
+    let alive = true
+    void pushStatus().then((s) => {
+      if (alive) setPush(s)
+    })
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  const togglePush = async () => {
+    if (!pair || !me || pushBusy) return
+    setPushBusy(true)
+    try {
+      const r =
+        push === 'granted-subscribed'
+          ? await disablePush()
+          : await enablePush(pair.id, me.id)
+      setPush(r.status)
+    } finally {
+      setPushBusy(false)
+    }
+  }
+
+  const pushRow = () => {
+    if (push === null) return <span className="text-xs text-ink2">Проверяем…</span>
+    if (push === 'unsupported')
+      return <span className="text-xs text-ink2">Браузер не поддерживает</span>
+    if (push === 'denied')
+      return (
+        <span className="text-xs font-semibold text-red-600 dark:text-red-400">
+          Запрещены в браузере
+        </span>
+      )
+    if (push === 'granted-subscribed')
+      return (
+        <button
+          onClick={() => void togglePush()}
+          disabled={pushBusy}
+          className="rounded-full bg-ok px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50"
+        >
+          ✓ Включены · выключить
+        </button>
+      )
+    return (
+      <button
+        onClick={() => void togglePush()}
+        disabled={pushBusy}
+        className="rounded-full bg-accent px-3 py-1.5 text-xs font-bold text-white shadow-md disabled:opacity-50"
+      >
+        Включить
+      </button>
+    )
+  }
 
   const copyCode = async () => {
     if (!pair) return
@@ -160,8 +218,15 @@ export default function Settings({ dark, setDark }: Props) {
           )}
         </Row>
 
-        <Row label="Уведомления" value="Push-статус">
-          <Stub text="появится в M4" />
+        <Row
+          label="Уведомления"
+          value={
+            push === 'granted-subscribed'
+              ? 'Push включён — напоминания и новые дела'
+              : 'Push о новых делах и сообщениях'
+          }
+        >
+          {pushRow()}
         </Row>
       </div>
 

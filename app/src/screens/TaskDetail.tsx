@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useAppState, cancelTask, cycleStatus, deleteTask, updateTask } from '../lib/store'
-import { fetchHistory, fetchMessages, sendMessage, type EventAction, type HistoryItem } from '../lib/tasksSync'
+import { fetchHistory, fetchMessages, onRemoteChange, sendMessage, type EventAction, type HistoryItem } from '../lib/tasksSync'
 import { TYPES, recurrenceLabel, ymd, type Message } from '../lib/types'
 import { useAuth } from '../lib/auth'
 import PhotoStrip from '../components/PhotoStrip'
@@ -77,9 +77,18 @@ export default function TaskDetail({ taskId, onClose, onProfile }: Props) {
     const iv = setInterval(() => {
       if (document.visibilityState === 'visible') void apply()
     }, 10000)
+    // M4: реплика партнёра появляется сразу, опрос — страховка
+    let rtTimer: ReturnType<typeof setTimeout> | undefined
+    const offRemote = onRemoteChange((kind) => {
+      if (kind !== 'messages' || !alive) return
+      clearTimeout(rtTimer)
+      rtTimer = setTimeout(() => void apply(), 400)
+    })
     return () => {
       alive = false
       clearInterval(iv)
+      clearTimeout(rtTimer)
+      offRemote()
     }
   }, [taskId])
 

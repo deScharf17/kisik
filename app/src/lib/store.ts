@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import type { AppState, Assignee, PersonStats, Profile, Task, TaskStatus, Template, TaskType } from './types'
 import { ymd, pad2 } from './types'
 import { BUILTIN_TEMPLATES } from './templates'
-import { enqueueDel, enqueueEvent, enqueuePut } from './tasksSync'
+import { enqueueDel, enqueueEvent, enqueuePut, notifyPartner } from './tasksSync'
 import { deleteTaskPhotos } from './photos'
 
 const KEY = 'kisik-state-v1'
@@ -175,6 +175,11 @@ export function addTask(t: Task) {
   if (!t.demo) {
     enqueuePut(t)
     enqueueEvent(t.id, 'created')
+    notifyPartner(
+      'Новое дело 🐱',
+      `${t.emoji} ${t.title} · до ${t.dueTime}`,
+      './#/today',
+    )
   }
 }
 
@@ -251,6 +256,15 @@ export function cycleStatus(id: string) {
     enqueueEvent(
       id,
       next === 'in_progress' ? 'started' : next === 'done' ? 'completed' : 'reopened',
+    )
+    notifyPartner(
+      next === 'done'
+        ? 'Готово ✅'
+        : next === 'in_progress'
+          ? 'В работе 🔨'
+          : 'Снова в работе 🔁',
+      `${task.emoji} ${task.title}`,
+      './#/today',
     )
   }
 }

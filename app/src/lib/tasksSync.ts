@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import type { RealtimeChannel } from '@supabase/supabase-js'
 import type { Assignee, Message, Recurrence, Task, TaskStatus, TaskType } from './types'
 
 /**
@@ -35,10 +36,86 @@ export function setSyncContext(c: SyncCtx | null) {
     save()
   }
   ctx = c
+  if (c) connectRealtime(c.pairId)
+  else disconnectRealtime()
 }
 
 export function clearSyncContext() {
   setSyncContext(null)
+}
+
+/* ──────────────────────────── realtime (M4) ──────────────────────────── */
+
+type RemoteChange = 'tasks' | 'messages'
+const changeListeners = new Set<(k: RemoteChange) => void>()
+
+/**
+ * Подписка на мгновенные изменения с сервера (Supabase Realtime).
+ * Возвращает функцию отписки. Поллинг остаётся страховкой на случай,
+ * если вебсокет не поднялся (сеть, прокси) — обновления всё равно придут.
+ */
+export function onRemoteChange(cb: (k: RemoteChange) => void): () => void {
+  changeListeners.add(cb)
+  return () => {
+    changeListeners.delete(cb)
+  }
+}
+
+function emitChange(k: RemoteChange) {
+  for (const cb of changeListeners) cb(k)
+}
+
+let channel: RealtimeChannel | null = null
+let channelPair: string | null = null
+
+function connectRealtime(pairId: string) {
+  if (channel && channelPair === pairId) return // уже подключены к этой паре
+  disconnectRealtime()
+  channelPair = pairId
+
+  const ch = supabase.channel(`pair:${pairId}`)
+  ch.on(
+    'postgres_changes',
+    { event: '*', schema: 'public', table: 'tasks', filter: `pair_id=eq.${pairId}` },
+    () => emitChange('tasks'),
+  )
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'messages', filter: `pair_id=eq.${pairId}` },
+      () => emitChange('messages'),
+    )
+    .subscribe((status) => {
+      // После (пере)подключения могли пропасть события — подтягиваем заново
+      if (status === 'SUBSCRIBED') {
+        emitChange('tasks')
+        emitChange('messages')
+      }
+      if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+        console.warn('realtime: канал не поднялся —', status)
+      }
+    })
+  channel = ch
+}
+
+function disconnectRealtime() {
+  if (channel) void supabase.removeChannel(channel)
+  channel = null
+  channelPair = null
+}
+
+/**
+ * Push партнёру о действии (M4). Fire-and-forget: не сработало — не беда,
+ * изменения всё равно синхронизируются, а поллинг/realtime обновят экран.
+ * Свои устройства edge-функция не будит (фильтр по sender_id).
+ */
+export function notifyPartner(title: string, body: string, url = './'): void {
+  if (!ctx) return
+  void supabase.functions
+    .invoke('send-push', { body: { title, body, url } })
+    .then(({ error }) => {
+      if (error) console.warn('push: не отправлено —', error.message)
+    })
+    .catch((e) => console.warn('push: не отправлено —', e))
 }
 
 /* ──────────────────────────── outbox ──────────────────────────── */
@@ -125,6 +202,12 @@ export function sendMessage(text: string, taskId?: string): Message {
   outbox.push({ k: 'msg', id: m.id, taskId, text: m.text })
   save()
   void flush()
+  // Пуш партнёру: сообщение или карточка-ссылка на дело
+  notifyPartner(
+    taskId ? 'Ссылка на дело 📌' : 'Сообщение 💬',
+    m.text || 'Прислал(а) карточку дела',
+    './#/chat',
+  )
   return m
 }
 

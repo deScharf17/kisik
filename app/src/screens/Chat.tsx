@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { getTasks, replaceTasks, useAppState } from '../lib/store'
-import { fetchMessages, sendMessage, syncNow } from '../lib/tasksSync'
+import { fetchMessages, onRemoteChange, sendMessage, syncNow } from '../lib/tasksSync'
 import { ymd, type Message, type Task } from '../lib/types'
 
 const POLL_MS = 8000
@@ -120,10 +120,19 @@ export default function Chat({ onOpen }: Props) {
       if (document.visibilityState === 'visible') void refresh()
     }
     document.addEventListener('visibilitychange', onVis)
+    // M4: сообщение партнёра приходит сразу, поллинг — страховка
+    let rtTimer: ReturnType<typeof setTimeout> | undefined
+    const offRemote = onRemoteChange((kind) => {
+      if (kind !== 'messages' || !alive) return
+      clearTimeout(rtTimer)
+      rtTimer = setTimeout(() => void refresh(), 400)
+    })
     return () => {
       alive = false
       clearInterval(iv)
+      clearTimeout(rtTimer)
       document.removeEventListener('visibilitychange', onVis)
+      offRemote()
     }
   }, [])
 

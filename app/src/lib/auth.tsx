@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { supabase, rpcErrorName } from './supabase'
 import type { PairRow, ProfileRow } from './supabase'
 import { setProfile, setPairSince, replaceTasks, getTasks } from './store'
-import { clearSyncContext, setSyncContext, syncNow } from './tasksSync'
+import { clearSyncContext, setSyncContext, syncNow, onRemoteChange } from './tasksSync'
 import type { Assignee } from './types'
 
 interface AuthState {
@@ -129,6 +129,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     document.addEventListener('visibilitychange', onVisible)
     return () => document.removeEventListener('visibilitychange', onVisible)
   }, [load])
+
+  // M4: партнёр что-то поменял — подтягиваем список сразу, без перезахода.
+  // События приходят пачками (put + event), поэтому схлопываем их в один
+  // перезапрос; свои правки тоже эхом возвращаются — слияние их не ломает.
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const off = onRemoteChange((kind) => {
+      if (kind !== 'tasks') return
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        void syncNow(getTasks())
+          .then((merged) => {
+            if (merged) replaceTasks(merged)
+          })
+          .catch((e) => console.warn('realtime sync failed', e))
+      }, 600)
+    })
+    return () => {
+      clearTimeout(timer)
+      off()
+    }
+  }, [])
 
   useEffect(() => {
     mounted.current = true

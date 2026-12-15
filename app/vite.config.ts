@@ -37,6 +37,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // push-handlers.js: обработчики 'push' и 'notificationclick' (M4)
+        importScripts: ['push-handlers.js'],
       },
     }),
   ],
