@@ -71,19 +71,52 @@ export async function enablePush(
 ): Promise<{ ok: boolean; status: PushStatus; error?: string }> {
   if (!pushSupported()) return { ok: false, status: 'unsupported' }
 
-  const perm = await Notification.requestPermission()
+  let perm: NotificationPermission
+  try {
+    perm = await Notification.requestPermission()
+  } catch (e) {
+    return {
+      ok: false,
+      status: 'default',
+      error: `Браузер не спросил разрешение (${(e instanceof Error ? e.message : String(e)).slice(0, 60)})`,
+    }
+  }
   if (perm !== 'granted') {
-    return { ok: false, status: perm === 'denied' ? 'denied' : 'default' }
+    return {
+      ok: false,
+      status: perm === 'denied' ? 'denied' : 'default',
+      error:
+        perm === 'denied'
+          ? 'Уведомления запрещены — разрешите их для сайта в настройках браузера'
+          : 'Разрешение не выдано',
+    }
   }
 
+  // Этап 1: service worker + подписка у браузера (FCM)
+  let sub: PushSubscription
   try {
     const reg = await withTimeout(navigator.serviceWorker.ready, 8000)
-    const sub = await reg.pushManager.subscribe({
+    sub = await reg.pushManager.subscribe({
       userVisibleOnly: true,
       applicationServerKey: urlBase64ToUint8Array(
         import.meta.env.VITE_VAPID_PUBLIC_KEY as string,
       ),
     })
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e)
+    console.warn('push: подписка не оформлена —', e)
+    return {
+      ok: false,
+      status: 'granted-unsubscribed',
+      error:
+        msg === 'sw_not_ready'
+          ? 'Сервис не готов — обновите страницу и повторите'
+          : `Браузер не смог подписаться (${msg.slice(0, 60)})`,
+    }
+  }
+
+  // Этап 2: сохранение подписки на сервере
+  try {
     const json = sub.toJSON()
     if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) {
       return { ok: false, status: 'granted-unsubscribed', error: 'Пустая подписка' }
@@ -103,17 +136,27 @@ export async function enablePush(
 
     return { ok: true, status: 'granted-subscribed' }
   } catch (e) {
-    console.warn('push: подписка не оформлена —', e)
+    console.warn('push: подписка не сохранена —', e)
+    // Откатываем локальную подписку, чтобы состояние не врало
+    try {
+      await sub.unsubscribe()
+    } catch {
+      // ignore
+    }
     return {
       ok: false,
       status: 'granted-unsubscribed',
-      error: e instanceof Error ? e.message : 'Неизвестная ошибка',
+      error: `Сервер отклонил подписку (${(e instanceof Error ? e.message : String(e)).slice(0, 60)})`,
     }
   }
 }
 
 /** Выключает уведомления: снимает подписку браузера и строку в БД */
-export async function disablePush(): Promise<{ ok: boolean; status: PushStatus }> {
+export async function disablePush(): Promise<{
+  ok: boolean
+  status: PushStatus
+  error?: string
+}> {
   if (!pushSupported()) return { ok: false, status: 'unsupported' }
   try {
     const reg = await withTimeout(navigator.serviceWorker.ready, 8000)

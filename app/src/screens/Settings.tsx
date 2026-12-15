@@ -39,6 +39,7 @@ export default function Settings({ dark, setDark }: Props) {
   const [copied, setCopied] = useState(false)
   const [push, setPush] = useState<PushStatus | null>(null)
   const [pushBusy, setPushBusy] = useState(false)
+  const [pushError, setPushError] = useState<string | null>(null)
 
   useEffect(() => {
     let alive = true
@@ -53,18 +54,30 @@ export default function Settings({ dark, setDark }: Props) {
   const togglePush = async () => {
     if (!pair || !me || pushBusy) return
     setPushBusy(true)
+    setPushError(null)
     try {
       const r =
         push === 'granted-subscribed'
           ? await disablePush()
           : await enablePush(pair.id, me.id)
       setPush(r.status)
+      if (!r.ok) {
+        setPushError(
+          r.error ||
+            (r.status === 'denied'
+              ? 'Уведомления запрещены — разрешите их для сайта в настройках браузера'
+              : r.status === 'default'
+                ? 'Разрешение не выдано'
+                : 'Не удалось включить'),
+        )
+      }
     } finally {
       setPushBusy(false)
     }
   }
 
   const pushRow = () => {
+    if (pushBusy) return <span className="text-xs text-ink2">Включаем…</span>
     if (push === null) return <span className="text-xs text-ink2">Проверяем…</span>
     if (push === 'unsupported')
       return <span className="text-xs text-ink2">Браузер не поддерживает</span>
@@ -218,16 +231,24 @@ export default function Settings({ dark, setDark }: Props) {
           )}
         </Row>
 
-        <Row
-          label="Уведомления"
-          value={
-            push === 'granted-subscribed'
-              ? 'Push включён — напоминания и новые дела'
-              : 'Push о новых делах и сообщениях'
-          }
-        >
-          {pushRow()}
-        </Row>
+        <div className="px-4 py-3.5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="text-sm font-semibold">Уведомления</div>
+              <div className="mt-0.5 truncate text-xs text-ink2">
+                {push === 'granted-subscribed'
+                  ? 'Push включён — напоминания и новые дела'
+                  : 'Push о новых делах и сообщениях'}
+              </div>
+              {pushError && (
+                <div className="mt-1 text-xs font-semibold text-red-600 dark:text-red-400">
+                  {pushError}
+                </div>
+              )}
+            </div>
+            {pushRow()}
+          </div>
+        </div>
       </div>
 
       {actionError && (
