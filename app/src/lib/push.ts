@@ -115,7 +115,9 @@ export async function enablePush(
     }
   }
 
-  // Этап 2: сохранение подписки на сервере
+  // Этап 2: сохранение подписки на сервере.
+  // Идём явным fetch с токеном из getSession(): в ошибке будет полный
+  // ответ сервера (код + текст), а не только сообщение библиотеки.
   try {
     const json = sub.toJSON()
     if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) {
@@ -129,20 +131,15 @@ export async function enablePush(
       auth: json.keys.auth,
     }
 
-    let { error } = await supabase
-      .from('push_subscriptions')
-      .upsert(row, { onConflict: 'profile_id,endpoint' })
-
-    if (error && /permission denied|jwt|not found/i.test(error.message)) {
-      // Сессия протухла и «тихо» отвалилась — обновляем токен и повторяем
+    let res = await postSubscription(row)
+    if (res.status === 401 || res.status === 403) {
+      // Токен не подошёл/протух — обновляем сессию и повторяем один раз
       const { error: refreshErr } = await supabase.auth.refreshSession()
-      if (!refreshErr) {
-        ;({ error } = await supabase
-          .from('push_subscriptions')
-          .upsert(row, { onConflict: 'profile_id,endpoint' }))
-      }
+      if (!refreshErr) res = await postSubscription(row)
     }
-    if (error) throw new Error(error.message + (await jwtDiag()))
+    if (res.status < 200 || res.status >= 300) {
+      throw new Error(`HTTP ${res.status}: ${res.body.slice(0, 120)}` + (await jwtDiag()))
+    }
 
     return { ok: true, status: 'granted-subscribed' }
   } catch (e) {
@@ -156,8 +153,38 @@ export async function enablePush(
     return {
       ok: false,
       status: 'granted-unsubscribed',
-      error: `Сервер отклонил подписку (${(e instanceof Error ? e.message : String(e)).slice(0, 140)})`,
+      error: `Сервер отклонил подписку (${(e instanceof Error ? e.message : String(e)).slice(0, 200)})`,
     }
+  }
+}
+
+/** POST подписки с явным Authorization; возвращает код и тело ответа */
+async function postSubscription(
+  row: Record<string, unknown>,
+): Promise<{ status: number; body: string }> {
+  const { data } = await supabase.auth.getSession()
+  const tok = data.session?.access_token
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort(), 12000)
+  try {
+    const res = await fetch(
+      `${import.meta.env.VITE_SUPABASE_URL}/rest/v1/push_subscriptions`,
+      {
+        method: 'POST',
+        signal: ctrl.signal,
+        headers: {
+          apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${tok ?? import.meta.env.VITE_SUPABASE_ANON_KEY}`,
+          'Content-Type': 'application/json',
+          Prefer: 'resolution=merge-duplicates,return=minimal',
+        },
+        body: JSON.stringify(row),
+      },
+    )
+    const body = await res.text()
+    return { status: res.status, body }
+  } finally {
+    clearTimeout(timer)
   }
 }
 
