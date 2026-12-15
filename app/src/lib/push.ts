@@ -121,18 +121,28 @@ export async function enablePush(
     if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) {
       return { ok: false, status: 'granted-unsubscribed', error: 'Пустая подписка' }
     }
+    const row = {
+      pair_id: pairId,
+      profile_id: profileId,
+      endpoint: json.endpoint,
+      p256dh: json.keys.p256dh,
+      auth: json.keys.auth,
+    }
 
-    const { error } = await supabase.from('push_subscriptions').upsert(
-      {
-        pair_id: pairId,
-        profile_id: profileId,
-        endpoint: json.endpoint,
-        p256dh: json.keys.p256dh,
-        auth: json.keys.auth,
-      },
-      { onConflict: 'profile_id,endpoint' },
-    )
-    if (error) throw new Error(error.message)
+    let { error } = await supabase
+      .from('push_subscriptions')
+      .upsert(row, { onConflict: 'profile_id,endpoint' })
+
+    if (error && /permission denied|jwt|not found/i.test(error.message)) {
+      // Сессия протухла и «тихо» отвалилась — обновляем токен и повторяем
+      const { error: refreshErr } = await supabase.auth.refreshSession()
+      if (!refreshErr) {
+        ;({ error } = await supabase
+          .from('push_subscriptions')
+          .upsert(row, { onConflict: 'profile_id,endpoint' }))
+      }
+    }
+    if (error) throw new Error(error.message + (await jwtDiag()))
 
     return { ok: true, status: 'granted-subscribed' }
   } catch (e) {
@@ -146,8 +156,24 @@ export async function enablePush(
     return {
       ok: false,
       status: 'granted-unsubscribed',
-      error: `Сервер отклонил подписку (${(e instanceof Error ? e.message : String(e)).slice(0, 60)})`,
+      error: `Сервер отклонил подписку (${(e instanceof Error ? e.message : String(e)).slice(0, 140)})`,
     }
+  }
+}
+
+/** Короткая диагностика токена для текста ошибки (роль и остаток жизни) */
+async function jwtDiag(): Promise<string> {
+  try {
+    const { data } = await supabase.auth.getSession()
+    const tok = data.session?.access_token
+    if (!tok) return ' · [сессии нет]'
+    const part = tok.split('.')[1] ?? ''
+    const b64 = part.replace(/-/g, '+').replace(/_/g, '/')
+    const payload = JSON.parse(atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4)))
+    const leftMin = Math.max(0, Math.round((payload.exp * 1000 - Date.now()) / 60000))
+    return ` · [JWT role=${payload.role}, осталось ${leftMin} мин]`
+  } catch {
+    return ' · [диагностика недоступна]'
   }
 }
 
