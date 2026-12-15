@@ -56,14 +56,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   /** Подтягиваем строки профиля/пары и синхронизируем их в локальный стор (имя, фото, цвет) */
   const load = useCallback(async () => {
-    const { data } = await withTimeout(supabase.auth.getUser())
+    let { data } = await withTimeout(supabase.auth.getUser())
+    if (!data.user) {
+      // Сессия мертва/отсутствует (например, сбой обновления токена) —
+      // без этого запросы уходят анонимно и БД отвечает permission denied.
+      const { error: signInErr } = await supabase.auth.signInAnonymously()
+      if (signInErr) throw signInErr
+      ;({ data } = await withTimeout(supabase.auth.getUser()))
+    }
     const uid = data.user?.id
     if (!uid) {
-      clearSyncContext()
-      setMe(null)
-      setPartner(null)
-      setPair(null)
-      return
+      throw new Error('auth: не удалось получить пользователя')
     }
 
     const { data: rows, error: err } = await withTimeout(
@@ -156,11 +159,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     mounted.current = true
     ;(async () => {
       try {
-        const { data } = await supabase.auth.getSession()
-        if (!data.session) {
-          const { error: signInErr } = await supabase.auth.signInAnonymously()
-          if (signInErr) throw signInErr
-        }
+        // load() сам восстановит сессию: мёртвая/протухшая → новая анонимная
         await load()
       } catch (e) {
         console.error('auth init failed', e)
