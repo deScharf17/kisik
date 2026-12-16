@@ -58,5 +58,12 @@ drop policy if exists "own push subscriptions delete" on push_subscriptions;
 create policy "own push subscriptions delete" on push_subscriptions
   for delete using (profile_id = auth.uid());
 
+-- Апсерту (ON CONFLICT DO UPDATE) нужны UPDATE и политика update:
+-- без них сервер отвечает 403 permission denied для role authenticated
+drop policy if exists "own push subscriptions update" on push_subscriptions;
+create policy "own push subscriptions update" on push_subscriptions
+  for update using (profile_id = auth.uid())
+  with check (profile_id = auth.uid());
+
 revoke all on table push_subscriptions from anon, authenticated;
-grant select, insert, delete on table push_subscriptions to authenticated;
+grant select, insert, update, delete on table push_subscriptions to authenticated;
